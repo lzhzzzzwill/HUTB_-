@@ -1,0 +1,2975 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>神经网络基础概念 · 交互演示</title>
+<style>
+:root{
+  --ink:#0c2430; --ink2:#254552; --muted:#62808c; --line:#dbe6e9;
+  --paper:#fff; --bg:#eef3f4; --teal:#0f766e; --teal-d:#0a4d47;
+  --rust:#c2410c; --amber:#c77d0a; --blue:#1d4ed8; --violet:#6d28d9; --rose:#be123c;
+  --shadow:0 14px 34px -22px rgba(12,36,48,.55);
+  --mono:"SF Mono","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--ink); background:
+  radial-gradient(1100px 480px at 88% -12%, #dcefe8 0%, rgba(220,239,232,0) 62%),
+  radial-gradient(900px 420px at -5% 0%, #e3edf6 0%, rgba(227,237,246,0) 58%),
+  var(--bg);
+  font:15px/1.65 "Avenir Next","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+.wrap{max-width:1330px;margin:0 auto;padding:20px 24px 34px}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:26px 30px 24px;color:#eaf6f3;
+  background:linear-gradient(112deg,#07222a 0%,#0b3a41 54%,#0d4b42 100%);
+  box-shadow:0 26px 54px -34px #0b3a41}
+.hero:before{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:36px 36px;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 55%,#000 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 55%,#000 100%)}
+.hero:after{content:"";position:absolute;right:-90px;top:-140px;width:460px;height:460px;border-radius:50%;
+  background:radial-gradient(circle,rgba(93,214,186,.20),rgba(93,214,186,0) 65%)}
+.hero .row{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:26px}
+.kicker{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8fd8c6;font-weight:600}
+.hero h1{margin:9px 0 7px;font-size:36px;line-height:1.18;font-weight:650;letter-spacing:.005em}
+.hero p{margin:0;color:#b9d6d1;max-width:760px;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;position:relative;z-index:2}
+.chip{border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.055);padding:5px 11px;border-radius:999px;font-size:12px;color:#d7ece7}
+.chip b{color:#fff;font-weight:600}
+.net{flex:0 0 300px;opacity:.9;margin-top:-6px}
+.net svg{width:300px;height:150px;display:block}
+
+/* ---------- tabs ---------- */
+.tabs{position:sticky;top:10px;z-index:40;display:flex;gap:4px;align-items:center;
+  margin:14px 0 14px;padding:6px;border:1px solid var(--line);border-radius:14px;
+  background:rgba(255,255,255,.9);backdrop-filter:blur(12px);box-shadow:0 10px 26px -24px #0c2430;overflow-x:auto}
+.tabs button{appearance:none;border:0;background:transparent;color:var(--ink2);font:inherit;font-size:13.5px;
+  padding:8px 13px;border-radius:9px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:7px;transition:.18s}
+.tabs button i{font-style:normal;font-size:10px;letter-spacing:.08em;color:#8aa3ad;font-weight:700}
+.tabs button:hover{background:#eef5f4}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.tabs button[aria-selected="true"] i{color:#7fd3c1}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.layout.wide{grid-template-columns:1fr}
+.stage{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px 18px 12px;box-shadow:var(--shadow);min-width:0}
+.stage-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:6px;flex-wrap:wrap}
+.stage-head h2{margin:0 0 3px;font-size:20px;letter-spacing:.01em}
+.stage-head p{margin:0;color:var(--muted);font-size:13.5px;max-width:600px}
+.seg{display:flex;gap:4px;padding:3px;background:#eff5f4;border-radius:10px;flex-wrap:wrap}
+.seg button{appearance:none;border:0;background:transparent;color:#4f6b76;font:inherit;font-size:12.5px;padding:5px 11px;border-radius:8px;cursor:pointer;transition:.16s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 7px rgba(12,36,48,.12);font-weight:600}
+.canvas{margin-top:8px;border-radius:12px;overflow:hidden;background:linear-gradient(#fbfdfd,#f4faf9);border:1px solid #e2ecec;padding:2px}
+.canvas svg{display:block;width:100%;height:auto}
+.canvas text{font-family:"Avenir Next","PingFang SC","Noto Sans SC",system-ui,sans-serif}
+.hint{margin:6px 2px 2px;font-size:12px;color:#7d949d;display:flex;gap:14px;flex-wrap:wrap}
+.hint b{color:#40606c;font-weight:600}
+
+/* ---------- side ---------- */
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.side[hidden]{display:none}
+.layout.wide .stage{max-width:none}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:13px 14px;box-shadow:0 10px 24px -26px rgba(12,36,48,.6)}
+.panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+.panel h3{margin:0;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7d949d;font-weight:700}
+.tag{font-size:10.5px;color:var(--teal-d);background:#e5f4ef;border:1px solid #cfe9e1;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.panel p{margin:0 0 6px;font-size:13px;line-height:1.65}
+.panel p:last-child{margin-bottom:0}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-size:12.5px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.big{font-size:23px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.25}
+.big small{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3.5px 0;border-bottom:1px dashed #e6eef0;font-size:12.5px}
+.kv:last-child{border-bottom:0}
+.kv b{font-variant-numeric:tabular-nums;font-weight:600}
+.kv .pos{color:var(--teal)}
+.kv .neg{color:var(--rust)}
+.callout{margin-top:8px;padding:8px 10px;border-radius:9px;background:#f2f8f7;border-left:3px solid var(--teal);font-size:12.5px;color:#35545f;line-height:1.6}
+.callout.warn{background:#fdf5ec;border-left-color:var(--amber);color:#6b4a1d}
+.formula{background:linear-gradient(180deg,#fff,#f7fbfa)}
+.fx{font-family:"Iowan Old Style","Palatino Linotype","Songti SC",Georgia,serif;font-size:15px;color:#14333f;line-height:1.9}
+.fx i{font-style:italic}
+.fx .op{color:#7a8f98;padding:0 2px}
+.fx small{font-size:10.5px;color:#7d949d;font-style:normal}
+
+/* tiny bars */
+.bars{display:flex;gap:6px;align-items:flex-end;height:64px;margin:4px 0 2px}
+.bars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%}
+.bars .track{width:100%;background:#eef4f4;border-radius:4px;position:relative;flex:1;min-height:4px}
+.bars .track i{position:absolute;left:0;right:0;bottom:0;background:var(--teal);border-radius:4px;transition:height .3s}
+.bars .col small{font-size:10px;color:#7d949d;font-variant-numeric:tabular-nums}
+
+/* tables */
+table.t{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+table.t th{text-align:left;color:#7d949d;font-weight:600;font-size:10.5px;letter-spacing:.06em;padding:3px 5px;border-bottom:1px solid #dfe9eb}
+table.t td{padding:3.5px 5px;border-bottom:1px solid #eef3f4}
+table.t tr:last-child td{border-bottom:0}
+table.t td.r,table.t th.r{text-align:right}
+
+/* ---------- transport ---------- */
+.transport{position:sticky;bottom:12px;z-index:45;margin:16px auto 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.94);
+  backdrop-filter:blur(12px);box-shadow:0 16px 34px -26px rgba(12,36,48,.75)}
+.transport button{appearance:none;border:1px solid #d3e1e3;background:#fff;color:var(--ink2);font:inherit;font-size:12.5px;
+  padding:7px 11px;border-radius:9px;cursor:pointer;transition:.15s;white-space:nowrap}
+.transport button:hover:not(:disabled){border-color:#9fc0c3;transform:translateY(-1px)}
+.transport button:disabled{opacity:.4;cursor:not-allowed}
+#play{background:var(--teal);border-color:var(--teal);color:#fff;min-width:92px;font-weight:600}
+#play:hover{background:#0c6a62}
+.transport label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.transport select{font:inherit;font-size:12px;padding:5px 6px;border:1px solid #d3e1e3;border-radius:7px;background:#fff;color:var(--ink2)}
+#counter{font-variant-numeric:tabular-nums;font-size:12px;color:#5e7a85;min-width:58px;text-align:center}
+#scrub{flex:1;min-width:120px;accent-color:var(--teal)}
+.transport .sep{width:1px;height:22px;background:#e1eaec;margin:0 2px}
+.transport[hidden]{display:none}
+
+footer{margin-top:18px;color:#7d949d;font-size:11.5px;line-height:1.8;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{color:#4f6f79}
+kbd{font-family:var(--mono);font-size:10.5px;border:1px solid #d3e1e3;border-bottom-width:2px;border-radius:4px;padding:0 4px;color:#4f6b76;background:#fff}
+
+/* ---------- summary ---------- */
+.summary{display:flex;flex-direction:column;gap:16px;margin-top:10px}
+.block{border:1px solid #e1ebed;border-radius:14px;padding:14px 16px;background:#fbfdfd}
+.block h3{margin:0 0 8px;font-size:14px;letter-spacing:.01em}
+.block h3 span{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+table.cmp{width:100%;border-collapse:collapse;font-size:12.5px}
+table.cmp th,table.cmp td{padding:8px 9px;border-bottom:1px solid #e6eef0;text-align:left;vertical-align:top}
+table.cmp th{font-size:10.5px;letter-spacing:.08em;color:#7d949d;text-transform:uppercase}
+table.cmp td:first-child{font-weight:700;white-space:nowrap}
+.taskrow{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.taskrow button{appearance:none;border:1px solid #d6e4e6;background:#fff;color:#31525e;font:inherit;font-size:12.5px;padding:7px 12px;border-radius:999px;cursor:pointer;transition:.15s}
+.taskrow button:hover{border-color:#8fb9b5}
+.taskrow button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.taskout{padding:10px 12px;border-radius:10px;background:#eff7f5;border:1px solid #d8ebe6;font-size:13px;min-height:52px}
+.taskout b{font-size:15px}
+details.q{border:1px solid #e1ebed;border-radius:10px;padding:9px 12px;background:#fff;margin-bottom:7px}
+details.q[open]{background:#f8fbfb;border-color:#cfe2e2}
+details.q summary{cursor:pointer;font-size:13px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary:after{content:"展开答案 +";font-weight:400;font-size:11px;color:var(--teal);white-space:nowrap}
+details.q[open] summary:after{content:"收起 −"}
+details.q p{margin:8px 0 0;font-size:12.5px;color:#3d5d67;line-height:1.7}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;font-size:12.5px}
+.links a{color:#126e64;text-decoration:none;border-bottom:1px solid #cfe6e1}
+.links a:hover{color:#0b4f4a;border-color:#0b4f4a}
+.links span{color:#8aa1aa;font-size:10.5px}
+
+/* svg helpers */
+.axis{fill:#7d949d;font-size:11px}
+.lbl{fill:#5e7a85;font-size:11.5px}
+.val{fill:#0c2430;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.hd{fill:#31525e;font-size:12.5px;font-weight:700;letter-spacing:.04em}
+.faint{fill:#93a9b1;font-size:10.5px}
+
+@keyframes dashmove{to{stroke-dashoffset:-18}}
+.flow{stroke-dasharray:5 6;animation:dashmove .8s linear infinite}
+@keyframes pop{0%{transform:scale(.55);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .34s ease-out both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.fade{animation:fadein .45s ease-out both}
+@keyframes pulseRing{0%{r:26;opacity:.55}100%{r:44;opacity:0}}
+.ring{animation:pulseRing 1.2s ease-out infinite}
+@keyframes floaty{50%{transform:translateY(-4px)}}
+.floaty{transform-box:fill-box;animation:floaty 3s ease-in-out infinite}
+
+@media (max-width:1080px){
+  .wrap{padding:14px}
+  .layout{grid-template-columns:1fr}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .side .formula{grid-column:1/-1}
+  .hero h1{font-size:28px}
+  .net{display:none}
+}
+@media (max-width:680px){
+  .hero{padding:20px}
+  .hero h1{font-size:24px}
+  .side{grid-template-columns:1fr}
+  .links{grid-template-columns:1fr}
+  .transport{gap:6px;padding:8px}
+  .transport button{padding:6px 8px;font-size:11.5px}
+  #counter{min-width:48px}
+}
+@media print{
+  .tabs,.transport{display:none}
+  body{background:#fff}
+  .hero{box-shadow:none}
+}
+
+.route-link{font-weight:650;text-decoration:underline;text-underline-offset:3px;color:#e6fbf6}
+.look-for{margin:0 14px 9px;padding:9px 12px;background:#eaf5f3;color:#174641;font-size:13px;border-radius:8px}
+details.formula>summary{cursor:pointer;font-weight:680;font-size:13px}
+details.formula[open]>summary{margin-bottom:8px}
+.training-steps{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px 10px}
+.training-steps button{font:inherit;font-size:12px;color:#16413e;border:1px solid #c9e1dd;background:#fff;border-radius:7px;padding:6px 8px;cursor:pointer}
+.training-steps button[aria-current="step"]{background:#0a635b;color:white;border-color:#0a635b}
+.training-svg [role="button"]{cursor:pointer}
+.training-svg [role="button"]:focus-visible rect{stroke:#895000!important;stroke-width:4!important}
+.training-mobile-flow{display:none}
+@media (max-width:520px){
+  .transport{position:static}
+  .training-diagram>svg{display:none}
+  .training-mobile-flow{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px}
+  .training-mobile-flow button{font:inherit;font-size:13px;text-align:left;color:#16413e;background:#f7faf9;border:1px solid #c9e1dd;border-radius:8px;padding:8px}
+  .training-mobile-flow button:first-child,.training-mobile-flow button:last-of-type,.training-mobile-flow p{grid-column:1/-1}
+  .training-mobile-flow button[aria-pressed="true"]{border-color:#0f766e;background:#e0f2ee}
+  .training-mobile-flow span{display:block;color:#40606c;font-size:12px}
+  .training-mobile-flow p{margin:0;color:#40606c;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+.grad-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 13px 0;font-size:12px;color:#40606c}
+.grad-controls button{font:inherit;color:#16413e;background:#fff;border:1px solid #c9e1dd;border-radius:7px;padding:6px 8px;cursor:pointer}
+.grad-controls button[aria-pressed="true"]{background:#0a635b;color:#fff;border-color:#0a635b}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="row">
+      <div>
+        <div class="kicker">AI LAB · CHAPTER 05 · NEURAL NETWORKS</div>
+        <h1>神经网络基础概念</h1>
+        <p>从一个神经元的加权求和开始，再看网络怎样计算误差和更新参数。理解这两步后，可以探索卷积、图网络、循环网络和注意力。</p>
+      </div>
+      <div class="net" aria-hidden="true">
+        <svg viewBox="0 0 300 150">
+          <g stroke="#6fd2bd" stroke-opacity=".38" stroke-width="1">
+            <path d="M40 40 L140 28 M40 40 L140 75 M40 40 L140 122 M40 75 L140 28 M40 75 L140 75 M40 75 L140 122 M40 110 L140 28 M40 110 L140 75 M40 110 L140 122"/>
+            <path d="M140 28 L245 46 M140 28 L245 92 M140 75 L245 46 M140 75 L245 92 M140 122 L245 46 M140 122 L245 92"/>
+          </g>
+          <g fill="#0b3a41" stroke="#8fe3cf" stroke-width="1.6">
+            <circle cx="40" cy="40" r="7"/><circle cx="40" cy="75" r="7"/><circle cx="40" cy="110" r="7"/>
+            <circle cx="140" cy="28" r="7"/><circle cx="140" cy="75" r="7"/><circle cx="140" cy="122" r="7"/>
+            <circle cx="245" cy="46" r="8"/><circle cx="245" cy="92" r="8"/>
+          </g>
+          <g fill="#7fd3c1">
+            <circle r="2.6"><animateMotion dur="3.6s" repeatCount="indefinite" path="M40 40 L140 28 L245 46"/></circle>
+            <circle r="2.6"><animateMotion dur="4.4s" repeatCount="indefinite" path="M40 110 L140 75 L245 92"/></circle>
+            <circle r="2.6"><animateMotion dur="3.1s" begin="1.2s" repeatCount="indefinite" path="M40 75 L140 122 L245 46"/></circle>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="chips">
+      <a class="chip route-link" href="?tab=0">从一个神经元开始</a>
+      <a class="chip route-link" href="?tab=1&amp;sub=0">看一次训练</a>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="章节选择"></nav>
+
+  <main class="layout" id="layout">
+    <section class="stage">
+      <div class="stage-head">
+        <div>
+          <h2 id="title"></h2>
+          <p id="lead"></p>
+        </div>
+        <div class="seg" id="subs"></div>
+      </div>
+      <p class="look-for" id="look-for" hidden></p>
+      <div class="canvas" id="canvas"></div>
+      <div class="hint" id="hint"></div>
+    </section>
+
+    <aside class="side" id="side">
+      <div class="panel">
+        <div class="panel-h"><h3 id="p1t">此刻在发生什么</h3><span class="tag" id="p1tag"></span></div>
+        <div id="info"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h3 id="p2t">读数</h3></div>
+        <div id="extra"></div>
+      </div>
+      <details class="panel formula">
+        <summary>展开本步公式</summary>
+        <div id="formula"></div>
+      </details>
+    </aside>
+  </main>
+
+  <div class="transport" id="transport">
+    <button id="play">▶ 播放</button>
+    <button id="prev">‹ 上一步</button>
+    <button id="next">下一步 ›</button>
+    <button id="reset">↺ 重置</button>
+    <button id="end">跳到结果 ⇥</button>
+    <span class="sep"></span>
+    <label>速度
+      <select id="speed">
+        <option value="1400">慢</option>
+        <option value="850" selected>标准</option>
+        <option value="420">快</option>
+        <option value="180">极快</option>
+      </select>
+    </label>
+    <span id="counter">1 / 1</span>
+    <input id="scrub" type="range" min="0" max="0" value="0" aria-label="演示进度">
+  </div>
+
+  <footer>
+    <div>演示使用小规模教学算例。卷积、softmax、消息聚合、门控和反向传播都在浏览器里按公式计算，断网也能操作。</div>
+    <div><span id="fplay"><kbd>空格</kbd> 播放 / 暂停　<kbd>←</kbd><kbd>→</kbd> 单步　</span><kbd>1</kbd>–<kbd>7</kbd> 切换章节</div>
+  </footer>
+</div>
+<script>
+'use strict';
+
+/* =========================================================
+   Core: utilities, palette, router, transport
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const TABS = [];
+const L = { tab: 0, sub: 0, step: 0, max: 0, speed: 850, timer: null };
+const LOOK_FOR = [
+  ['点两个不同的样本，比较它们为何落在直线的不同侧。', '点 ReLU 图，找出哪些输入会变成 0。'],
+  ['先点「下一步」。看灰掉的隐藏单元为什么对预测和这一轮的梯度都没有贡献。', '看两个输出如何变为概率，再比较参数更新前后的正确类概率。'],
+  ['跟着同一个小窗口移动，点一个输出格看它来自哪些输入。', '点一个窗口，比较四个输入中哪一个被保留。', '点最右侧一个格子，再沿高亮区域往左找它看过的原始格子。'],
+  ['点一个节点找邻居；把层数从一层改成两层，看看它又能收到谁的信息。'],
+  ['盯住一个词被读入之后，哪部分状态传给了下一个词。', '从右向左看同一条梯度链，切换每步乘数，比较梯度变小、保持和变大。', '先点「遗忘门」，看它为旧记忆保留了多少。'],
+  ['先跟着一句话走完编码器和解码器，再点亮其中一个部件。', '选 x₁ 或 x₂，看结果由原输入和邻近词的信息共同组成。', '点不同位置，看哪些词此时可以被读到。', '点「它」，看这一步给小猫、老鼠的权重各是多少。', '比较同一个词在三个注意力头中看向的位置。', '沿着同一列往下看，同一个维度怎样随位置变化。'],
+  ['先选一个任务，想想它的输入天生是网格、图还是序列。']
+];
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sum = a => a.reduce((s, v) => s + v, 0);
+const avg = a => a.length ? sum(a) / a.length : 0;
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+const sig = z => 1 / (1 + Math.exp(-z));
+const softmax = z => { const m = Math.max(...z), e = z.map(v => Math.exp(v - m)), s = sum(e); return e.map(v => v / s); };
+const fmt = (v, d = 2) => { if (!isFinite(v)) return '—'; const r = Math.abs(v) < 5e-4 ? 0 : v; return r.toFixed(d); };
+const pct = (v, d = 0) => (100 * v).toFixed(d) + '%';
+
+/* ---------- palette ---------- */
+const PAL = ['#3B804A', '#6AB16C', '#A6D372', '#DAEE97', '#FAFFC5', '#F8DA8C', '#EAA55F', '#D96543', '#AE2E2F'];
+const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const rgb2hex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+function mix(a, b, t) {
+  const A = hex2rgb(a), B = hex2rgb(b);
+  return rgb2hex(A.map((v, i) => v + (B[i] - v) * clamp(t, 0, 1)));
+}
+/** sequential heat map, value 0..1, uses the requested green-yellow-red ramp */
+function heat(t) {
+  t = clamp(t, 0, 1);
+  const p = t * (PAL.length - 1), i = Math.min(Math.floor(p), PAL.length - 2), f = p - i;
+  return mix(PAL[i], PAL[i + 1], f);
+}
+function inkOn(bg) {
+  const [r, g, b] = hex2rgb(bg), lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum < 0.55 ? '#fff' : '#0c2430';
+}
+/** diverging: negative rust, positive teal, 0 near paper */
+function divc(v, lo = -1, hi = 1) {
+  const t = clamp((v - lo) / (hi - lo), 0, 1);
+  const c = t < 0.5 ? mix('#c2410c', '#f4f9f8', 1 - t * 2) : mix('#f4f9f8', '#0f766e', (t - 0.5) * 2);
+  return c;
+}
+
+/* ---------- svg helpers ---------- */
+const svgOpen = (w, h, label) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">`;
+function tex(x, y, txt, cls = 'lbl', anchor = 'middle', extra = '') {
+  /* class rules beat SVG presentation attributes, so promote fill= to inline style */
+  extra = extra.replace(/fill="([^"]+)"/g, 'style="fill:$1"');
+  txt = String(txt)
+    .replace(/<sub>(.*?)<\/sub>/g, '<tspan baseline-shift="sub" font-size="70%">$1</tspan>')
+    .replace(/<sup>(.*?)<\/sup>/g, '<tspan baseline-shift="super" font-size="70%">$1</tspan>');
+  return `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}" ${extra}>${txt}</text>`;
+}
+function line(x1, y1, x2, y2, stroke, w = 1, extra = '') {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+}
+function rect(x, y, w, h, fill, extra = '') {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
+}
+function flowDot(x1, y1, x2, y2, color, dur = 0.62, r = 4) {
+  return `<circle r="${r}" fill="${color}" opacity=".95"><animateMotion dur="${dur}s" path="M${x1},${y1} L${x2},${y2}" fill="freeze"/></circle>`;
+}
+function pulse(x, y, color, r = 26) {
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${color}" stroke-width="1.5" class="ring"/>`;
+}
+function barsHTML(items, colorFn) {
+  const max = Math.max(...items.map(d => Math.abs(d.v)), 1e-9);
+  return `<div class="bars">${items.map(d => `<div class="col"><div class="track"><i style="height:${(Math.abs(d.v) / max * 100).toFixed(1)}%;background:${colorFn ? colorFn(d.v) : 'var(--teal)'}"></i></div><small>${d.l}</small></div>`).join('')}</div>`;
+}
+function kv(k, v, cls = '') { return `<div class="kv"><span>${k}</span><b class="${cls}">${v}</b></div>`; }
+function table(head, rows, cls = 't') {
+  return `<table class="${cls}"><thead><tr>${head.map((h, i) => `<th class="${i ? 'r' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'r' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- router ---------- */
+function go(i) {
+  stop();
+  L.tab = i; L.sub = 0; L.step = 0;
+  const t = TABS[i];
+  document.querySelectorAll('#tabs button').forEach((b, j) => {
+    b.setAttribute('aria-selected', j === i ? 'true' : 'false');
+    b.tabIndex = j === i ? 0 : -1;
+  });
+  $('title').textContent = t.title;
+  $('lead').textContent = t.lead;
+  $('layout').classList.toggle('wide', !!t.wide);
+  $('side').hidden = !!t.wide;
+  $('transport').hidden = !!(t.wide || t.noTransport);
+  $('fplay').hidden = !!(t.wide || t.noTransport);
+  $('p1t').textContent = t.p1 || '此刻在发生什么';
+  $('p2t').textContent = t.p2 || '读数';
+  buildSubs();
+  t.enter(0);
+}
+function buildSubs() {
+  const t = TABS[L.tab], box = $('subs');
+  box.innerHTML = '';
+  if (!t.subs || t.subs.length < 2) { box.hidden = true; return; }
+  box.hidden = false;
+  t.subs.forEach((s, j) => {
+    const b = document.createElement('button');
+    b.textContent = s;
+    b.className = j === L.sub ? 'on' : '';
+    b.setAttribute('aria-pressed', j === L.sub);
+    b.onclick = () => { stop(); L.sub = j; L.step = 0; buildSubs(); t.enter(j); };
+    box.appendChild(b);
+  });
+}
+function setMax(n) { L.max = n; }
+function setStep(s) { L.step = clamp(s, 0, L.max); render(); }
+function render() {
+  const t = TABS[L.tab];
+  t.frame(L.step);
+  t.info(L.step);
+  if (t.formula) t.formula(L.step);
+  $('counter').textContent = `${L.step + 1} / ${L.max + 1}`;
+  $('scrub').max = L.max; $('scrub').value = L.step;
+  $('prev').disabled = L.step <= 0;
+  $('next').disabled = L.step >= L.max;
+  $('hint').innerHTML = t.hint || '';
+  const look = t.look?.(L.step, L.sub) || LOOK_FOR[L.tab]?.[L.sub] || '';
+  $('look-for').textContent = look ? '先看这里　' + look : '';
+  $('look-for').hidden = !look || !!t.wide;
+  if (t.after) t.after();
+}
+function play() {
+  if (L.timer) { stop(); return; }
+  if (L.step >= L.max) L.step = 0;
+  $('play').textContent = '⏸ 暂停';
+  L.timer = setInterval(() => {
+    if (L.step >= L.max) { stop(); return; }
+    L.step++; render();
+  }, L.speed);
+}
+function stop() {
+  if (L.timer) { clearInterval(L.timer); L.timer = null; }
+  $('play').textContent = '▶ 播放';
+}
+function paint(html) { $('canvas').innerHTML = html; }
+function canvasClick(fn, w, h) {
+  const svg = $('canvas').querySelector('svg');
+  if (!svg) return;
+  svg.addEventListener('click', e => {
+    const r = svg.getBoundingClientRect();
+    fn((e.clientX - r.left) * w / r.width, (e.clientY - r.top) * h / r.height, e);
+  });
+}
+function setInfo(html) { $('info').innerHTML = html; }
+function setExtra(html) { $('extra').innerHTML = html; }
+function setFormula(html) { $('formula').innerHTML = html; }
+
+/* ---------- boot ---------- */
+window.addEventListener('DOMContentLoaded', () => {
+  const nav = $('tabs');
+  TABS.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = `<i>${String(i).padStart(2, '0')}</i>${t.nav}`;
+    b.setAttribute('role', 'tab');
+    b.onclick = () => go(i);
+    nav.appendChild(b);
+  });
+  $('play').onclick = play;
+  $('prev').onclick = () => { stop(); setStep(L.step - 1); };
+  $('next').onclick = () => { stop(); setStep(L.step + 1); };
+  $('reset').onclick = () => { stop(); setStep(0); };
+  $('end').onclick = () => { stop(); setStep(L.max); };
+  $('scrub').oninput = e => { stop(); setStep(+e.target.value); };
+  $('speed').onchange = e => {
+    L.speed = +e.target.value;
+    if (L.timer) { stop(); play(); }
+  };
+  document.addEventListener('keydown', e => {
+    if (e.target.matches?.('input, select, textarea, button, summary, a, [role=button]')) return;
+    if (e.key === ' ') { e.preventDefault(); play(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stop(); setStep(L.step + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); setStep(L.step - 1); }
+    else if (e.key === 'r' || e.key === 'R') { stop(); setStep(0); }
+    else if (e.key === 'e' || e.key === 'E') { stop(); setStep(L.max); }
+    else if (/^[1-9]$/.test(e.key)) { const i = +e.key - 1; if (i < TABS.length) go(i); }
+  });
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('tab')) {
+    const ti = clamp(Number.parseInt(qs.get('tab'), 10) || 0, 0, TABS.length - 1);
+    go(ti);
+    if (qs.has('sub')) { L.sub = clamp(Number.parseInt(qs.get('sub'), 10) || 0, 0, (TABS[ti].subs || ['']).length - 1); buildSubs(); TABS[ti].enter(L.sub); }
+    if (qs.has('step')) setStep(Number.parseInt(qs.get('step'), 10) || 0);
+  } else {
+    go(0);
+  }
+});
+
+/* =========================================================
+   TAB 0 — perceptron & activation functions
+   ========================================================= */
+(function () {
+  /* ---------------- sub 0: perceptron ---------------- */
+  const PTS = [
+    { x: [-1.5, 1.2], y: 1 }, { x: [-0.9, 0.7], y: 1 }, { x: [-1.7, 0.4], y: 1 },
+    { x: [-0.7, 1.7], y: 1 }, { x: [-1.9, 1.0], y: 1 },
+    { x: [1.4, -1.2], y: -1 }, { x: [0.8, -0.7], y: -1 }, { x: [1.7, -0.5], y: -1 },
+    { x: [0.6, -1.6], y: -1 }, { x: [1.2, -1.9], y: -1 },
+    { x: [0.9, 0.1], y: 1, hard: true }
+  ];
+  const HARD = 10;
+  const W0 = [-0.8, 0.6], B0 = 0;
+  const W9 = [0.01, 0.69], B9 = 0;
+  const ETA = 0.05;
+
+  const PL = { x: 64, y: 54, w: 380, h: 380 }, D = 2.2;
+  const sx = v => PL.x + (v + D) / (2 * D) * PL.w;
+  const sy = v => PL.y + PL.h - (v + D) / (2 * D) * PL.h;
+
+  const f = v => (v >= 0 ? 1 : -1);
+  const zOf = (w, b, p) => w[0] * p[0] + w[1] * p[1] + b;
+
+  /* cross a line with the box, return two data points */
+  function linePts(w, b) {
+    const out = [];
+    for (let i = 0; i <= 240; i++) {
+      const x1 = -D + 2 * D * i / 240;
+      const x2 = Math.abs(w[1]) < 1e-6 ? 0 : -(w[0] * x1 + b) / w[1];
+      if (Math.abs(x2) <= D) out.push([x1, x2]);
+    }
+    if (!out.length) {           /* vertical line */
+      const x1 = Math.abs(w[0]) < 1e-6 ? 0 : -b / w[0];
+      return [[x1, -D], [x1, D]];
+    }
+    return [out[0], out[out.length - 1]];
+  }
+
+  let sel = HARD, selAct = 0;
+
+  function arr(x1, y1, x2, y2, c, w = 1.4, on = false) {
+    const a = Math.atan2(y2 - y1, x2 - x1), L = 7;
+    return line(x1, y1, x2, y2, c, w, on ? 'class="flow"' : '') +
+      `<path d="M${x2},${y2} L${x2 - L * Math.cos(a - 0.42)},${y2 - L * Math.sin(a - 0.42)} L${x2 - L * Math.cos(a + 0.42)},${y2 - L * Math.sin(a + 0.42)} Z" fill="${c}"/>`;
+  }
+
+  /* ---- scatter plot ---- */
+  function plot(step, w, b, ghost) {
+    let s = rect(PL.x, PL.y, PL.w, PL.h, '#fbfdfd', 'rx="10" stroke="#e2ecec"');
+    for (let k = -2; k <= 2; k++) {
+      s += line(sx(k), PL.y, sx(k), PL.y + PL.h, '#eef4f4', 1);
+      s += line(PL.x, sy(k), PL.x + PL.w, sy(k), '#eef4f4', 1);
+    }
+    s += line(PL.x, sy(0), PL.x + PL.w, sy(0), '#cfdee0', 1.2);
+    s += line(sx(0), PL.y, sx(0), PL.y + PL.h, '#cfdee0', 1.2);
+    s += tex(sx(2.02), sy(0) - 6, 'x₁', 'faint');
+    s += tex(sx(0) + 26, sy(2.06), 'x₂', 'faint');
+
+    /* boundary */
+    const drawLine = (ww, bb, c, wd, dash) => {
+      const [p, q] = linePts(ww, bb);
+      return line(sx(p[0]), sy(p[1]), sx(q[0]), sy(q[1]), c, wd, dash);
+    };
+    if (ghost) {
+      s += drawLine(ghost[0], ghost[1], '#8ea4aa', 1.9, 'stroke-dasharray="6 5"');
+    }
+    if (step >= 4) s += drawLine(w, b, step === 6 ? '#0f766e' : '#0f766e', step >= 5 ? 2.4 : 1.8, '');
+    else s += drawLine(w, b, '#c7d5d8', 1.4, 'stroke-dasharray="4 5"');
+
+    /* legend under the plot */
+    const ly = PL.y + PL.h + 22;
+    s += `<circle cx="${PL.x + 6}" cy="${ly - 4}" r="6" fill="#0f766e"/>`;
+    s += tex(PL.x + 18, ly, '判为正类', 'faint', 'start');
+    s += `<circle cx="${PL.x + 96}" cy="${ly - 4}" r="6" fill="#fff" stroke="#d98b23" stroke-width="2"/>`;
+    s += tex(PL.x + 108, ly, '判为负类', 'faint', 'start');
+    if (step >= 3) {
+      s += `<circle cx="${PL.x + 196}" cy="${ly - 4}" r="6" fill="none" stroke="#be123c" stroke-width="2"/>`;
+      s += tex(PL.x + 208, ly, '分错', 'faint', 'start', 'style="fill:#be123c"');
+    }
+    if (step === 6) s += tex(PL.x + 258, ly, '虚线 = 初始边界', 'faint', 'start');
+    if (step === 5) s += tex(PL.x + 258, ly, 'w 是边界的法向量', 'faint', 'start', 'style="fill:#6d28d9"');
+
+    /* points */
+    PTS.forEach((p, i) => {
+      const cxv = sx(p.x[0]), cyv = sy(p.x[1]);
+      let pred = p.y;
+      if (step >= 3) pred = f(zOf(w, b, p.x));
+      const wrong = step >= 3 && pred !== p.y;
+      let fill, stroke, sw;
+      if (i === sel && step < 3) { fill = '#0c2430'; stroke = '#fff'; sw = 1.6; }
+      else if (pred > 0) { fill = '#0f766e'; stroke = wrong ? '#be123c' : '#fff'; sw = wrong ? 2.4 : 1.5; }
+      else { fill = '#fff'; stroke = wrong ? '#be123c' : '#d98b23'; sw = wrong ? 2.4 : 2.2; }
+      s += `<circle cx="${cxv}" cy="${cyv}" r="7.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+      if (i === sel) s += `<circle cx="${cxv}" cy="${cyv}" r="13" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+    });
+
+    /* weight vector: perpendicular to the boundary, drawn from its midpoint */
+    if (step === 5) {
+      const nn2 = (w[0] * w[0] + w[1] * w[1]) || 1;
+      const t0 = -b / nn2;
+      const mx = sx(w[0] * t0), my = sy(w[1] * t0);   /* foot of the normal from origin */
+      const nn = Math.hypot(w[0], w[1]) || 1;
+      const ux = w[0] / nn, uy = -w[1] / nn;        /* screen: y axis is flipped */
+      const ex = mx + ux * 72, ey = my + uy * 72;
+      const px = -uy, py = ux, k = 13;
+      s += arr(mx, my, ex, ey, '#6d28d9', 2.4, true);
+      s += tex(ex + ux * 16, ey + uy * 16 + 4, 'w', 'lbl', 'middle', 'style="font-size:13px;fill:#6d28d9;font-weight:700"');
+      s += `<path d="M${mx + ux * k},${my + uy * k} L${mx + ux * k + px * k},${my + uy * k + py * k} L${mx + px * k},${my + py * k}" fill="none" stroke="#6d28d9" stroke-width="1.2" opacity=".85"/>`;
+    }
+    return s;
+  }
+
+  /* ---- single neuron diagram ---- */
+  function neuron(step, pt, w, b) {
+    const p = pt.x, z = zOf(w, b, p), yh = f(z);
+    const X1 = 528, X2 = 528, SX = 664, CX = 776;
+    const Y1 = 116, Y2 = 208, YC = 162;
+    const live = step >= 2;
+    let s = '';
+
+    s += tex(500, 74, '一个感知器单元', 'hd', 'start');
+    /* inputs */
+    [[Y1, 'x₁', p[0], 0], [Y2, 'x₂', p[1], 1]].forEach(([y, nm, v, k]) => {
+      s += `<circle cx="${X1}" cy="${y}" r="21" fill="#e8f1f1" stroke="#0f766e" stroke-width="1.4"/>`;
+      s += tex(X1, y + 4, fmt(v), 'val', 'middle');
+      s += tex(X1, y + 34, nm, 'faint', 'middle');
+      s += arr(X1 + 22, y, SX - 27, YC + (y === Y1 ? -6 : 6), live ? '#0f766e' : '#cfdee0', live ? 1.8 : 1.1, live);
+      const lx = (X1 + SX) / 2 - 6, ly = (y + YC) / 2 - 5;
+      s += tex(lx, ly, 'w' + (k ? '₂' : '₁') + '=' + fmt(w[k]), 'faint', 'middle', 'style="font-size:9px"');
+    });
+    /* bias */
+    s += arr(SX, 286, SX, YC + 28, live ? '#c77d0a' : '#cfdee0', live ? 1.4 : 1.1, false);
+    s += tex(SX - 8, 278, 'b = ' + fmt(b), 'faint', 'end', 'style="font-size:9px"');
+    /* sigma */
+    s += `<circle cx="${SX}" cy="${YC}" r="27" fill="${live ? '#fdf3e7' : '#f4f8f8'}" stroke="${step === 2 ? '#c2410c' : '#c77d0a'}" stroke-width="${step === 2 ? 2.6 : 1.4}"/>`;
+    s += tex(SX, YC + 7, 'Σ', 'lbl', 'middle', 'style="font-size:19px;fill:#8a4b0f"');
+    s += tex(SX, YC + 45, 'z = ' + fmt(z), 'val', 'middle', 'style="font-size:10px"');
+    /* step */
+    s += arr(SX + 28, YC, CX - 26, YC, live ? '#0f766e' : '#cfdee0', live ? 1.8 : 1.1, false);
+    s += `<rect x="${CX - 22}" y="${YC - 24}" width="44" height="48" rx="9" fill="${step === 3 ? '#d8f0ea' : '#f4f8f8'}" stroke="${step === 3 ? '#0f766e' : '#cfdee0'}" stroke-width="${step === 3 ? 2.4 : 1.2}"/>`;
+    s += tex(CX, YC - 2, 'step', 'faint', 'middle', 'style="font-size:9px"');
+    s += tex(CX, YC + 13, 'z≥0', 'faint', 'middle', 'style="font-size:8.5px"');
+    /* output */
+    const oc = yh > 0 ? '#0f766e' : '#d98b23';
+    if (step >= 3) {
+      s += arr(CX + 23, YC, 832, YC, oc, 1.8, false);
+      s += `<circle cx="852" cy="${YC}" r="19" fill="${oc}" stroke="#fff" stroke-width="2"/>`;
+      s += tex(852, YC + 5, yh > 0 ? '+1' : '−1', 'val', 'middle', 'style="font-size:12px;fill:#fff"');
+    }
+    /* readout card */
+    if (step >= 2) {
+      const ok = yh === pt.y;
+      s += `<rect x="486" y="300" width="392" height="112" rx="11" fill="${step === 2 ? '#fdf6ee' : ok ? '#f2f8f7' : '#fdf1ee'}" stroke="${step === 2 ? '#e8c9a3' : ok ? '#cfe6e1' : '#f0c9bd'}"/>`;
+      s += tex(500, 322, `z = w₁x₁ + w₂x₂ + b`, 'faint', 'start', 'style="font-size:10px"');
+      s += tex(500, 343, `= (${fmt(w[0])})(${fmt(p[0])}) + (${fmt(w[1])})(${fmt(p[1])}) + (${fmt(b)})`, 'val', 'start', 'style="font-size:11px"');
+      s += tex(500, 364, `= ${fmt(z)}`, 'val', 'start', 'style="font-size:12px;fill:#8a4b0f"');
+      s += tex(500, 390, `step: ${fmt(z)} ${z >= 0 ? '≥' : '<'} 0  →  ŷ = ${yh > 0 ? '+1' : '−1'}`, 'val', 'start', 'style="font-size:11px"');
+      s += tex(500, 406, ok ? `真实 y = ${pt.y > 0 ? '+1' : '−1'}　分类正确` : `真实 y = ${pt.y > 0 ? '+1' : '−1'}　分类错误，需要更新 w`, 'faint', 'start',
+        `style="font-size:9.5px;fill:${ok ? '#0f766e' : '#be123c'}"`);
+    }
+    return s;
+  }
+
+  function drawPerc(step) {
+    const pt = PTS[sel];
+    let w = W0, b = B0;
+    if (step === 6) { w = W9; b = B9; }
+    let s = plot(step, w, b, step === 6 ? [W0, B0] : null);
+    s += step === 0 ? `<g opacity=".32">${neuron(step, pt, W0, b)}</g>` : neuron(step, pt, step === 6 ? W9 : W0, b);
+
+
+
+    return s;
+  }
+
+  function infoPerc(step) {
+    $('p1tag').textContent = ['数据', '样本', '加权和', '阈值', '决策边界', '几何', '学习'][step];
+    let h = '';
+    const p = PTS[sel];
+    if (step === 0) {
+      h = `<div class="big">11 个点，2 个特征</div><p class="muted">正类在上左（实心），负类在下右（空心）。感知器要做的事：找一条直线把它们分开。</p>` +
+        kv('样本数', '11') + kv('特征维度', '2') + kv('参数', 'w₁, w₂, b 共 3 个');
+    } else if (step === 1) {
+      h = `<div class="big">x = (${fmt(p.x[0])}, ${fmt(p.x[1])})</div><p>每个点就是平面上的一个坐标。<b>点击任意点</b>可以换成那个样本。</p>` +
+        kv('当前样本', `第 ${sel + 1} 个`) + kv('真实标签 y', p.y > 0 ? '+1' : '−1') + kv('偏置 b', fmt(B0));
+    } else if (step === 2) {
+      const z = zOf(W0, B0, p.x);
+      h = `<p>神经元只做一件事：把两个特征按权重加起来，再加偏置。</p>` +
+        kv('w₁', fmt(W0[0])) + kv('w₂', fmt(W0[1])) + kv('z', fmt(z));
+    } else if (step === 3) {
+      const z = zOf(W0, B0, p.x), yh = f(z);
+      h = `<p>再接一个<b>阶跃函数</b>：大于等于 0 判正类，否则判负类。整个过程没有概率、没有梯度，只有一次比较。</p>` +
+        kv('z', fmt(z)) + kv('阈值', '0') +
+        kv('ŷ', yh > 0 ? '+1' : '−1', yh === p.y ? 'pos' : 'neg');
+    } else if (step === 4) {
+      h = `<p>把这条规则用到全部样本上，平面被一条直线切成两半——这就是<b>线性分类器</b>。</p>` +
+        kv('边界', 'w·x + b = 0') + kv('正确率', '10 / 11') +
+        `<div class="callout warn">红圈标出的那个点被判错了：它在 w 看来属于负类。后面两拍就处理它。</div>`;
+    } else if (step === 5) {
+      h = `<p>这条线的方向由 w 唯一决定：<b>w 是它的法向量</b>。改变 w 就是在旋转边界，改变 b 就是在平移边界。</p>` +
+        kv('‖w‖', fmt(Math.hypot(W0[0], W0[1]), 3)) +
+        kv('原点到边界', fmt(Math.abs(B0) / Math.hypot(W0[0], W0[1]), 3)) +
+        kv('w 的方向', '垂直指向正类一侧');
+    } else {
+      h = `<p><b>感知器学习规则</b>：分错了就把 w 往这个样本的方向推一点。</p>` +
+        kv('学习率 η', ETA) +
+        kv('本次修正量', `η·2·x = (${fmt(ETA * 2 * p.x[0])}, ${fmt(ETA * 2 * p.x[1])})`) +
+        kv('轮数', '9 轮后边界才转过来') +
+        `<div class="callout">一轮只动一点点：第 1 轮边界还是虚线，第 9 轮才是实线。这就是“学习率小 = 走得慢但稳”。</div>`;
+    }
+    setInfo(h);
+
+    const yy = step >= 3 ? PTS.map(q => f(zOf(step === 6 ? W9 : W0, B0, q.x)) === q.y ? 1 : 0) : [];
+    setExtra(step >= 3
+      ? table(['样本', 'z', 'ŷ', 'y'], PTS.slice(0, 6).map((q, i) => {
+        const w = step === 6 ? W9 : W0;
+        const z = zOf(w, B0, q.x), yh = f(z);
+        return [`#${i + 1}`, fmt(z), yh > 0 ? '+1' : '−1', q.y > 0 ? '+1' : '−1'];
+      })) + kv('正确', (step === 6 ? 11 : 10) + ' / 11', 'pos')
+      : table(['参数', '值'], [['w₁', fmt(W0[0])], ['w₂', fmt(W0[1])], ['b', fmt(B0)]]));
+
+    const fs = [
+      '<span class="fx">x <span class="op">∈</span> ℝ²<br>y <span class="op">∈</span> {+1, −1}</span>',
+      '<span class="fx">x <span class="op">=</span> (x₁, x₂)</span>',
+      '<span class="fx">z <span class="op">=</span> w₁x₁ <span class="op">+</span> w₂x₂ <span class="op">+</span> b</span>',
+      '<span class="fx">ŷ <span class="op">=</span> 1 若 z ≥ 0<br>ŷ <span class="op">=</span> −1 若 z &lt; 0</span>',
+      '<span class="fx">ŷ <span class="op">=</span> sign(w·x <span class="op">+</span> b)</span>',
+      '<span class="fx">w·x <span class="op">+</span> b <span class="op">=</span> 0<br>w <span class="op">⊥</span> 边界</span>',
+      '<span class="fx">w <span class="op">←</span> w <span class="op">+</span> η(y <span class="op">−</span> ŷ)x</span>'
+    ];
+    setFormula(fs[step]);
+  }
+
+  /* ---------------- sub 1: activations ---------------- */
+  const ACT = [
+    { name: '阶跃 step', fn: v => (v >= 0 ? 1 : 0), d: v => (Math.abs(v) < 1e-6 ? Infinity : 0), lo: -0.55, hi: 1.55, color: '#7d949d', rng: '{0, 1}', note: '最早的选择，不可导、梯度处处为 0，只能用于推理。' },
+    { name: 'Sigmoid', fn: v => 1 / (1 + Math.exp(-v)), d: v => { const s = 1 / (1 + Math.exp(-v)); return s * (1 - s); }, lo: -0.2, hi: 1.25, color: '#0f766e', rng: '(0, 1)', note: '把实数压进 (0,1)，可当概率；导数最大只有 0.25，深层会梯度消失。' },
+    { name: 'tanh', fn: v => Math.tanh(v), d: v => 1 - Math.tanh(v) ** 2, lo: -1.3, hi: 1.3, color: '#6d28d9', rng: '(−1, 1)', note: '零中心，收敛比 sigmoid 快；两端同样饱和，导数最大 1。' },
+    { name: 'ReLU', fn: v => Math.max(0, v), d: v => (v > 0 ? 1 : 0), lo: -0.6, hi: 4.3, color: '#c2410c', rng: '[0, +∞)', note: '正区间导数恒为 1，不饱和；负区间接死，可能“死亡”。' }
+  ];
+  const PANEL = [[44, 44], [456, 44], [44, 284], [456, 284]];
+  const USES = ['只见于教科书感知器', '二分类输出层', 'RNN 内部 / 需零中心', '隐藏层默认首选'];
+  const PW = 400, PH = 228;
+
+  function actPanel(i, step) {
+    const [px, py] = PANEL[i], A = ACT[i];
+    const act = step === 0 || step === i + 1 || step >= 5;
+    const hot = step === i + 1 || (step === 5 && i !== 0);
+    const op = step === 0 ? 1 : act ? 1 : 0.28;
+    const ix = px + 46, iy = py + 34, iw = PW - 76, ih = PH - 74;
+    const fx = v => ix + (v + 4) / 8 * iw;
+    const fy = v => iy + ih - (v - A.lo) / (A.hi - A.lo) * ih;
+
+    let s = `<g opacity="${op}">`;
+    s += rect(px, py, PW, PH, hot ? '#fffdf9' : '#fff', `rx="11" stroke="${hot ? '#c2410c' : '#e2ecec'}" stroke-width="${hot ? 2.2 : 1.1}"`);
+    s += tex(px + 14, py + 21, A.name, 'lbl', 'start', `style="font-size:12px;font-weight:700;fill:${A.color}"`);
+    s += tex(px + PW - 14, py + 21, A.rng, 'faint', 'end', 'style="font-size:9.5px"');
+    /* axes */
+    s += line(ix, fy(0), ix + iw, fy(0), '#cfdee0', 1.1);
+    s += line(fx(0), iy, fx(0), iy + ih, '#cfdee0', 1.1);
+    s += tex(ix + iw - 4, fy(0) - 6, 'z', 'faint', 'end');
+    s += tex(fx(0) + 6, iy + 10, 'f(z)', 'faint', 'start');
+    s += tex(ix + 2, fy(0) + 13, '−4', 'faint', 'start');
+    s += tex(ix + iw - 2, fy(0) + 13, '4', 'faint', 'end');
+    /* curve */
+    let d1 = '', d2 = '';
+    const N = 160;
+    for (let k = 0; k <= N; k++) {
+      const v = -4 + 8 * k / N;
+      const y = A.fn(v);
+      if (y >= A.lo - 0.05 && y <= A.hi + 0.05) d1 += `${k ? 'L' : 'M'}${fx(v).toFixed(1)},${fy(y).toFixed(1)}`;
+      const dv = A.d(v);
+      if (isFinite(dv) && dv <= A.hi && dv >= A.lo) d2 += `${d2 ? 'L' : 'M'}${fx(v).toFixed(1)},${fy(dv).toFixed(1)}`;
+    }
+    s += `<path d="${d1}" fill="none" stroke="${A.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    if (step >= 5 && i !== 0) s += `<path d="${d2}" fill="none" stroke="#c77d0a" stroke-width="1.6" stroke-dasharray="5 4" opacity=".9"/>`;
+    /* marker at z = 1 */
+    if (step >= 2) {
+      const v = 1, y = A.fn(v), dv = A.d(v);
+      s += `<circle cx="${fx(v)}" cy="${fy(y)}" r="4" fill="${A.color}" class="pop"/>`;
+      s += tex(fx(v) + 7, fy(y) - 7, 'f(1)=' + fmt(y, 2), 'faint', 'start', 'style="font-size:8.5px"');
+      if (step >= 5 && i !== 0 && isFinite(dv)) {
+        s += `<circle cx="${fx(v)}" cy="${fy(dv)}" r="3.4" fill="#c77d0a"/>`;
+        s += tex(fx(v) + 7, fy(dv) + 12, "f'=" + fmt(dv, 2), 'faint', 'start', 'style="font-size:8.5px;fill:#c77d0a"');
+      }
+    }
+    if (step === 6) {
+      s += tex(px + 14, py + PH - 11, '✓ ' + USES[i], 'faint', 'start', `style="font-size:9.5px;fill:${A.color}"`);
+    }
+    s += '</g>';
+    return s;
+  }
+
+  function drawAct(step) {
+    let s = '';
+    ACT.forEach((a, i) => { s += actPanel(i, step); });
+    return s;
+  }
+
+  function infoAct(step) {
+    const idx = step >= 1 && step <= 4 ? step - 1 : selAct;
+    const A = ACT[idx];
+    $('p1tag').textContent = ['概览', '阶跃', 'sigmoid', 'tanh', 'ReLU', '导数', '选型'][step];
+    let h = '';
+    if (step === 6) {
+      h = `<div class="big">隐藏层 ReLU，输出看任务</div><p class="muted">四个面板下方各标了它真实出现的场合。选型不靠“哪个更数学漂亮”，看两件事：梯度能不能传回去、输出要不要有界。</p>`;
+    } else if (step === 5) {
+      h = `<div class="big">f′ 决定梯度能不能传回去</div><p class="muted">反向传播每经过一层就乘一次该层激活的导数。虚线是导数曲线：sigmoid 峰值 0.25、tanh 峰值 1、ReLU 正区间恒为 1。</p>`;
+    } else if (step === 0) {
+      h = `<div class="big">没有激活，深层等于一层</div><p class="muted">两层线性变换叠起来还是线性变换：W₂(W₁x) = (W₂W₁)x。所以每层后面必须插一个非线性函数，网络才有“深度”。</p>` +
+        kv('线性叠两层', '仍是一次矩阵乘法') + kv('加一个激活', '表达能力跳变');
+    } else {
+      h = `<div class="big">${A.name}</div><p>${A.note}</p>` +
+        kv('值域', A.rng) +
+        kv(`f(1)`, fmt(A.fn(1), 3)) +
+        kv(`f′(1)`, isFinite(A.d(1)) ? fmt(A.d(1), 3) : '不存在');
+    }
+    if (step === 5) {
+      h += `<div class="callout">sigmoid 的导数最大只有 <b>0.25</b>：每过一层就乘一次 ≤0.25，10 层后只剩 10⁻⁶ 量级——这就是梯度消失。ReLU 在正区间导数恒为 1，梯度能原样传回去。</div>`;
+    }
+    if (step === 6) {
+      h += `<div class="callout">选型口诀：<b>隐藏层默认 ReLU</b>（快、不饱和）；<b>二分类输出用 sigmoid</b>；<b>多分类输出用 softmax</b>；RNN 内部常用 tanh。阶跃只出现在教科书的感知器里。</div>`;
+    }
+    setInfo(h);
+
+    setExtra(step >= 5
+      ? table(['函数', '值域', '最大导数'], [['step', '{0,1}', '0（几乎处处）'], ['sigmoid', '(0,1)', '0.25'], ['tanh', '(−1,1)', '1.00'], ['ReLU', '[0,∞)', '1（正区间）']])
+      : table(['函数', 'f(1)', 'f′(1)'], ACT.map(a => [a.name.split(' ')[0], fmt(a.fn(1), 2), isFinite(a.d(1)) ? fmt(a.d(1), 2) : '—']))
+        + kv('点击任一图', '换右侧说明'));
+
+    const fs = [
+      '<span class="fx">W₂(W₁x) <span class="op">=</span> (W₂W₁)x<br><small>线性叠线性仍是线性</small></span>',
+      '<span class="fx">f(z) <span class="op">=</span> 1[z ≥ 0]</span>',
+      '<span class="fx">σ(z) <span class="op">=</span> 1 / (1 <span class="op">+</span> e<sup>−z</sup>)<br>σ′ <span class="op">=</span> σ(1 − σ) ≤ 0.25</span>',
+      '<span class="fx">tanh(z) <span class="op">=</span> (e<sup>z</sup> − e<sup>−z</sup>) / (e<sup>z</sup> <span class="op">+</span> e<sup>−z</sup>)<br>tanh′ <span class="op">=</span> 1 − tanh²</span>',
+      '<span class="fx">ReLU(z) <span class="op">=</span> max(0, z)<br>ReLU′ <span class="op">=</span> 1[z &gt; 0]</span>',
+      '<span class="fx">∂L/∂W⁽¹⁾ <span class="op">∝</span> ∏ f′(z⁽ˡ⁾)</span>',
+      '<span class="fx">a <span class="op">=</span> f(Wx <span class="op">+</span> b)</span>'
+    ];
+    setFormula(fs[step]);
+  }
+
+  /* ---------------- dispatch ---------------- */
+  function frame(step) {
+    const H = sub === 0 ? 480 : 540;
+    const s = sub === 0 ? drawPerc(step) : drawAct(step);
+    paint(svgOpen(900, H, '感知器与激活函数') + s + '</svg>');
+    canvasClick((mx, my) => {
+      if (sub === 0) {
+        let best = -1, bd = 1e9;
+        PTS.forEach((p, i) => {
+          const d = Math.hypot(mx - sx(p.x[0]), my - sy(p.x[1]));
+          if (d < 15 && d < bd) { bd = d; best = i; }
+        });
+        if (best >= 0) { sel = best; frame(step); info(step); }
+        return;
+      }
+      PANEL.forEach(([px, py], i) => {
+        if (mx > px && mx < px + PW && my > py && my < py + PH) { selAct = i; frame(step); info(step); }
+      });
+    }, 900, H);
+  }
+  let sub = 0;
+  function info(step) { sub === 0 ? infoPerc(step) : infoAct(step); }
+
+  TABS.push({
+    nav: '感知器·激活',
+    title: '从一个神经元开始：感知器与激活函数',
+    lead: '感知器只会做「加权求和 + 一次阈值判断」，却是所有网络的零件。先看它怎样用一条直线切分平面、哪里会失灵，再看激活函数为什么不可省。',
+    p1: '这一格在算什么',
+    p2: '读数',
+    subs: ['感知器', '激活函数'],
+    hint: '<span><b>点击</b>散点或函数图切换对象</span><span><b>空格</b>播放</span><span><b>← →</b>单步</span>',
+    enter(j) {
+      sub = j; sel = HARD; selAct = 0;
+      setMax(6);
+      render();
+    },
+    frame, info
+  });
+})();
+/* =========================================================
+   TAB 0 — forward / backward on a tiny MLP
+   ========================================================= */
+(function () {
+  /* ---- fixed toy network: 2 → 4 → 3 → 2 ---- */
+  const x = [0.9, -0.6];
+  const W1 = [[0.9, -0.7], [-0.5, 1.1], [0.8, 0.4], [-0.9, 0.6]], b1 = [0.1, -0.2, 0.05, 0];
+  const W2 = [[0.7, -0.6, 0.5, 0.2], [-0.4, 0.8, -0.7, 0.6], [0.5, 0.3, -0.9, 0.4]], b2 = [0, 0.1, -0.1];
+  const W3 = [[0.9, -0.5, 0.6], [-0.8, 0.7, -0.4]], b3 = [0.05, -0.05];
+  const y = [1, 0];
+
+  const relu = v => Math.max(0, v), drelu = v => (v > 0 ? 1 : 0);
+  const z1 = W1.map((w, j) => dot(w, x) + b1[j]), a1 = z1.map(relu);
+  const z2 = W2.map((w, j) => dot(w, a1) + b2[j]), a2 = z2.map(relu);
+  const z3 = W3.map((w, j) => dot(w, a2) + b3[j]);
+  const p = softmax(z3);
+  const loss = -Math.log(p[0]);
+
+  const d3 = p.map((v, i) => v - y[i]);
+  const dW3 = d3.map(d => a2.map(v => d * v)), db3 = d3.slice();
+  const da2 = [0, 1, 2].map(k => d3.reduce((s, d, i) => s + d * W3[i][k], 0));
+  const d2 = da2.map((d, k) => d * drelu(z2[k]));
+  const dW2 = d2.map(d => a1.map(v => d * v)), db2 = d2.slice();
+  const da1 = [0, 1, 2, 3].map(k => d2.reduce((s, d, i) => s + d * W2[i][k], 0));
+  const d1 = da1.map((d, k) => d * drelu(z1[k]));
+  const dW1 = d1.map(d => x.map(v => d * v)), db1 = d1.slice();
+
+  /* ReLU 输出无界，学习率不能取 tanh 那么激进 */
+  const eta = 0.5;
+  const W1n = W1.map((r, j) => r.map((v, k) => v - eta * dW1[j][k]));
+  const W2n = W2.map((r, j) => r.map((v, k) => v - eta * dW2[j][k]));
+  const W3n = W3.map((r, j) => r.map((v, k) => v - eta * dW3[j][k]));
+  const a1n = W1n.map((w, j) => relu(dot(w, x) + b1[j] - eta * db1[j]));
+  const a2n = W2n.map((w, j) => relu(dot(w, a1n) + b2[j] - eta * db2[j]));
+  const pn = softmax(W3n.map((w, j) => dot(w, a2n) + b3[j] - eta * db3[j]));
+  const lossN = -Math.log(pn[0]);
+
+  const maxAbs = Math.max(...[...W1.flat(), ...W2.flat(), ...W3.flat()].map(Math.abs));
+  const gMax = Math.max(...[...dW1.flat(), ...dW2.flat(), ...dW3.flat()].map(Math.abs));
+
+  const P = {
+    x: 104, h1: 328, h2: 562, out: 786,
+    ys: [[205, 315], [100, 182, 264, 346], [152, 236, 320], [212, 302]],
+    r: [24, 24, 24, 27]
+  };
+  const NAMES = [['x₁', 'x₂'], ['h₁', 'h₂', 'h₃', 'h₄'], ['h₁', 'h₂', 'h₃'], ['p₁', 'p₂']];
+  let sel = null;
+
+  const xsOf = li => P.ys[li].map(v => v);
+  const cx = li => [P.x, P.h1, P.h2, P.out][li];
+
+  function valOf(li, i, step) {
+    if (li === 0) return x[i];
+    const A1 = step >= 8 ? a1n : a1, A2 = step >= 8 ? a2n : a2, PP = step >= 8 ? pn : p;
+    if (li === 1) return step >= 2 ? A1[i] : (step >= 1 ? z1[i] : null);
+    if (li === 2) return step >= 3 ? A2[i] : null;
+    return step >= 4 ? PP[i] : null;
+  }
+
+  function edge(a, ai, b, bi, w, activeF, activeB, g) {
+    const x1 = cx(a), y1 = P.ys[a][ai], x2 = cx(b), y2 = P.ys[b][bi];
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len;
+    const sx = x1 + ux * (P.r[a] + 2), sy = y1 + uy * (P.r[a] + 2);
+    const ex = x2 - ux * (P.r[b] + 3), ey = y2 - uy * (P.r[b] + 3);
+    const back = activeB;
+    const c = back ? '#c2410c' : (w >= 0 ? '#0f766e' : '#c2410c');
+    const widthBase = back ? (0.7 + 3.6 * Math.abs(g) / gMax) : (0.65 + 1.9 * Math.abs(w) / maxAbs);
+    const op = (activeF || back) ? 0.85 : 0.22;
+    let s = `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${c}" stroke-width="${widthBase.toFixed(2)}" opacity="${op}" stroke-linecap="round"${activeF || back ? ' class="flow"' : ''}/>`;
+    if (activeF) s += flowDot(sx, sy, ex, ey, '#0f766e', 0.55, 3.4);
+    if (back) s += flowDot(ex, ey, sx, sy, '#c2410c', 0.55, 3.4);
+    return s;
+  }
+
+  function drawEdges(step) {
+    let s = '';
+    for (let j = 0; j < 4; j++) for (let k = 0; k < 2; k++)
+      s += edge(0, k, 1, j, W1[j][k], step === 1, step === 7, dW1[j][k]);
+    for (let j = 0; j < 3; j++) for (let k = 0; k < 4; k++)
+      s += edge(1, k, 2, j, W2[j][k], step === 3, step === 6, dW2[j][k]);
+    for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++)
+      s += edge(2, k, 3, j, W3[j][k], step === 4, step === 5, dW3[j][k]);
+    return s;
+  }
+
+  function node(li, i, step) {
+    const cxv = cx(li), cyv = P.ys[li][i], r = P.r[li];
+    let v = valOf(li, i, step);
+    let fill = '#f1f6f6', stroke = '#cfdee0', label = '?', txt = '#93a9b1';
+    if (v !== null) {
+      if (li === 0) { fill = '#e8f1f1'; stroke = '#0f766e'; label = fmt(v, 2); txt = '#0c2430'; }
+      else if (li === 3) { fill = divc(v, 0, 1); stroke = '#0f766e'; label = fmt(v, 2); txt = inkOn(fill); }
+      else { fill = mix('#f7fbfa', '#0f766e', clamp(v / 1.6, 0, 1)); stroke = v > 0 ? '#0f766e' : '#cfdee0'; label = fmt(v, 2); txt = inkOn(fill); }
+    }
+    let s = `<circle cx="${cxv}" cy="${cyv}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+    s += tex(cxv, cyv + 4, label, 'val', 'middle', `fill="${txt}"`);
+    s += tex(cxv, cyv + r + 15, NAMES[li][i], 'faint');
+    if (sel && sel[0] === li && sel[1] === i)
+      s += `<circle cx="${cxv}" cy="${cyv}" r="${r + 7}" fill="none" stroke="#c77d0a" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+    return s;
+  }
+
+  function drawNodes(step) {
+    let s = '';
+    for (let li = 0; li < 4; li++) for (let i = 0; i < P.ys[li].length; i++) {
+      /* output bars */
+      s += node(li, i, step);
+    }
+    return s;
+  }
+
+  function frame(step) {
+    let s = drawEdges(step) + drawNodes(step);
+    const heads = [['输入层 x (2)', P.x], ['隐藏层 1 · ReLU (4)', P.h1], ['隐藏层 2 · ReLU (3)', P.h2], ['输出层 softmax (2)', P.out]];
+    heads.forEach(([t, cxv]) => s += tex(cxv, 56, t, 'hd'));
+    /* loss card */
+    if (step >= 4) {
+      const ll = step >= 8 ? lossN : loss;
+      s += `<g class="pop"><rect x="688" y="392" width="184" height="46" rx="10" fill="#f2f8f7" stroke="#cfe6e1"/>` +
+        tex(780, 412, step >= 8 ? '更新后  L = ' + fmt(ll, 3) : '交叉熵  L = ' + fmt(ll, 3), 'val', 'middle', 'font-size="13"') +
+        tex(780, 428, 'L = −log p(猫)', 'faint', 'middle') + '</g>';
+    }
+    /* legend */
+    s += tex(36, 410, '线宽 ∝', 'faint', 'start');
+    s += line(80, 406, 96, 406, '#0f766e', 2.2) + tex(102, 410, '正权重', 'faint', 'start');
+    s += line(152, 406, 168, 406, '#c2410c', 2.2) + tex(174, 410, '负权重', 'faint', 'start');
+    if (step >= 5 && step <= 7) {
+      s += tex(36, 436, '反向阶段：橙色回流点 = 梯度，线宽 ∝ |∂L/∂w|', 'faint', 'start');
+    }
+    paint(svgOpen(900, 452, '多层感知机的前向与反向传播') + s + '</svg>');
+    canvasClick((mx, my) => {
+      let best = null, bd = 1e9;
+      for (let li = 0; li < 4; li++) for (let i = 0; i < P.ys[li].length; i++) {
+        const d = Math.hypot(mx - cx(li), my - P.ys[li][i]);
+        if (d < P.r[li] + 4 && d < bd) { bd = d; best = [li, i]; }
+      }
+      sel = best;
+      frame(step); info(step);
+    }, 900, 452);
+  }
+
+  function selectedHTML() {
+    if (!sel) return '';
+    const [li, i] = sel;
+    if (li === 0) {
+      return `<div class="callout"><b>x${i === 0 ? '₁' : '₂'} = ${fmt(x[i])}</b>：它乘以 4 个第一层权重，分别送往 4 个隐藏神经元；同一输入被复用，没有“每个连接一个独立输入”的说法。</div>`;
+    }
+    if (li === 1) {
+      const terms = W1[i].map((w, k) => `${fmt(w)}×${fmt(x[k])}`).join(' + ');
+      return `<div class="callout"><b>h${i + 1}（第一层第 ${i + 1} 个）</b><br><span class="mono">z = ${terms} + (${fmt(b1[i])}) = ${fmt(z1[i])}<br>a = ReLU(z) = ${fmt(a1[i])}</span><br>ReLU 只留正值：z &lt; 0 直接清零，z &gt; 0 原样通过。</div>`;
+    }
+    if (li === 2) {
+      const terms = W2[i].map((w, k) => `${fmt(w)}×${fmt(a1[k])}`).join(' + ');
+      return `<div class="callout"><b>h${i + 1}（第二层）</b><br><span class="mono">z = ${terms} + (${fmt(b2[i])}) = ${fmt(z2[i])}<br>a = ReLU(z) = ${fmt(a2[i])}</span></div>`;
+    }
+    return `<div class="callout"><b>输出 ${i === 0 ? '猫' : '狗'}：p = ${fmt(p[i])}</b><br><span class="mono">z = ${fmt(z3[i])}，softmax 后两个输出和为 1。</span><br>交叉熵只重罚“正确类概率低”，所以梯度是 p − y。</div>`;
+  }
+
+  function info(step) {
+    $('p1tag').textContent = step === 0 ? '输入' : step <= 4 ? '前向' : step <= 7 ? '反向' : '更新';
+    let h = '';
+    if (step === 0) {
+      h = `<div class="big">x = [0.90, −0.60]</div><p class="muted">一张“两维特征”的样本，真实标签 y = 猫 (1, 0)。网络要把它变成两个概率。</p>` +
+        kv('输入维度', '2') + kv('隐藏层', '4 → 3') + kv('输出', '2 类 softmax');
+    } else if (step === 1) {
+      h = `<p>每个隐藏神经元先做一次<b>加权求和</b>。输入相同，权重不同，于是四个神经元“看到”不同的组合。</p>` +
+        kv('z₁ 的四个值', '[' + z1.map(v => fmt(v)).join(', ') + ']') +
+        kv('运算量', '2×4 = 8 次乘加');
+    } else if (step === 2) {
+      h = `<p>ReLU 只做一件事：负数清零，正数原样放行。没有它，两层线性变换叠起来仍然只是一次线性变换。</p>` +
+        kv('a⁽¹⁾', '[' + a1.map(v => fmt(v)).join(', ') + ']') +
+        kv('本层被清零的单元', a1.filter(v => v === 0).length + ' / ' + a1.length);
+    } else if (step === 3) {
+      h = `<p>第二层在<b>特征</b>上再做组合：此时每个隐藏神经元已经是一个小型检测器。</p>` +
+        kv('a⁽²⁾', '[' + a2.map(v => fmt(v)).join(', ') + ']') +
+        kv('参数', '12 个权重 + 3 个偏置');
+    } else if (step === 4) {
+      h = `<p>输出层给出 logits，softmax 变成概率。正确类是“猫”，损失只看 p(猫)。</p>` +
+        `<div class="big">${fmt(p[0])} <small>/ ${fmt(p[1])}</small></div>` +
+        kv('L = −log p(猫)', fmt(loss, 3));
+    } else if (step === 5) {
+      h = `<p>反向从输出开始：<b>δ = p − y</b>。预测 ${fmt(p[0])}、目标 1，误差 ${fmt(p[0] - 1)}，把它推高。</p>` +
+        kv('δ (猫)', fmt(d3[0])) + kv('δ (狗)', fmt(d3[1])) +
+        kv('∂L/∂W⁽³⁾ 形状', '2×3');
+    } else if (step === 6) {
+      h = `<p>误差穿过 W⁽³⁾ 回到第二层，再乘 ReLU 的导数（z &gt; 0 为 1，z ≤ 0 为 0）。链式法则把“输出错了多少”翻译成“每个隐单元该改多少”，而死单元拿到的是 0。</p>` +
+        kv('‖δ⁽²⁾‖', fmt(Math.hypot(...d2), 3)) +
+        kv('最大 |∂L/∂W⁽²⁾|', fmt(gMax, 3));
+    } else if (step === 7) {
+      h = `<p>继续回到第一层。越靠近输入，梯度经过的乘法越多，越容易变小；ReLU 又让 z &lt; 0 的单元梯度直接归零，它们这一轮完全学不到东西。</p>` +
+        kv('‖δ⁽¹⁾‖', fmt(Math.hypot(...d1), 3)) +
+        kv('第一层最大梯度', fmt(Math.max(...dW1.flat().map(Math.abs)), 3));
+    } else if (step === 8) {
+      h = `<p>沿负梯度走一步：<b>W ← W − η ∂L/∂W</b>，η = ${eta}。ReLU 不饱和、输出没有上界，所以学习率只能取 0.5；tanh 那种 η = 2 会把概率一步推到 1。</p>` +
+        kv('更新前 L', fmt(loss, 3)) + kv('更新后 L', fmt(lossN, 3), 'pos') +
+        kv('p(猫)', fmt(p[0]) + ' → ' + fmt(pn[0]));
+    } else {
+      h = `<p>一轮结束。重复“前向 → 损失 → 反向 → 更新”，网络就学会了。<b>点击任意节点</b>可以回看它这一轮的完整算式。</p>` +
+        kv('参数量', '8 + 4 + 12 + 3 + 6 + 2 = 35') +
+        kv('这一轮降幅', fmt((loss - lossN) / loss * 100, 1) + '%');
+    }
+    setInfo(h + selectedHTML());
+
+    let e = '';
+    if (step >= 4) {
+      const q = step >= 8 ? pn : p;
+      e = `<p class="muted" style="font-size:12px">输出概率${step >= 8 ? '（更新后重算）' : ''}</p>` +
+        `<div style="display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid #dbe6e9;background:#f2f7f7">
+          <i style="width:${(q[0] * 100).toFixed(1)}%;background:#0f766e"></i><i style="width:${(q[1] * 100).toFixed(1)}%;background:#c77d0a"></i></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#40606c;margin-top:4px"><span>猫 ${fmt(q[0])}</span><span>狗 ${fmt(q[1])}</span></div>` +
+        kv('熵', fmt(-(q[0] * Math.log(q[0]) + q[1] * Math.log(q[1])), 3));
+    } else {
+      e = table(['层', '形状', '参数'], [['输入', '2', '—'], ['h1', '4', '8+4'], ['h2', '3', '12+3'], ['输出', '2', '6+2']]);
+    }
+    setExtra(e);
+
+    const fx = [
+      '<span class="fx">x <span class="op">=</span> [0.90, −0.60]<br>y <span class="op">=</span> [1, 0]</span>',
+      '<span class="fx">z<sup>(1)</sup> <span class="op">=</span> W<sup>(1)</sup>x <span class="op">+</span> b<sup>(1)</sup></span>',
+      '<span class="fx">a<sup>(1)</sup> <span class="op">=</span> ReLU(z<sup>(1)</sup>)<br>= max(0, z<sup>(1)</sup>)</span>',
+      '<span class="fx">z<sup>(2)</sup> <span class="op">=</span> W<sup>(2)</sup>a<sup>(1)</sup> <span class="op">+</span> b<sup>(2)</sup></span>',
+      '<span class="fx">p <span class="op">=</span> softmax(z<sup>(3)</sup>)<br>L <span class="op">=</span> −log p<sub>y</sub></span>',
+      '<span class="fx">δ<sup>(3)</sup> <span class="op">=</span> p <span class="op">−</span> y<br>∂L/∂W<sup>(3)</sup> <span class="op">=</span> δ<sup>(3)</sup>(a<sup>(2)</sup>)<sup>T</sup></span>',
+      '<span class="fx">δ<sup>(2)</sup> <span class="op">=</span> (W<sup>(3)T</sup>δ<sup>(3)</sup>) <span class="op">⊙</span> 1[z<sup>(2)</sup> &gt; 0]</span>',
+      '<span class="fx">δ<sup>(1)</sup> <span class="op">=</span> (W<sup>(2)T</sup>δ<sup>(2)</sup>) <span class="op">⊙</span> 1[z<sup>(1)</sup> &gt; 0]</span>',
+      '<span class="fx">W <span class="op">←</span> W <span class="op">−</span> η ∂L/∂W</span>',
+      '<span class="fx">重复：前向 → 损失 → 反向 → 更新</span>'
+    ];
+    setFormula(fx[step]);
+  }
+
+  TABS.push({
+    nav: '前向·反向',
+    title: '一个网络，一次学习',
+    lead: '2 → 4 → 3 → 2 的小网络，把一次前向传播、交叉熵、反向传播和一步梯度下降拆成 10 拍。',
+    p1: '此刻在发生什么',
+    p2: '输出与结构',
+    hint: '<span><b>点击</b>任意圆点查看该神经元的算式</span><span><b>空格</b>播放</span><span><b>← →</b>单步</span>',
+    enter() { sel = null; setMax(9); render(); },
+    frame, info
+  });
+})();
+
+/* ---------- One training update on a single numerical sample ---------- */
+(function(){
+  const advanced = TABS.pop();
+  const x = 0.5, target = 1.0, eta = 0.1;
+  const original = {weight:[1,-1], bias:[0,-0.25], output:[2,-1], base:0.4};
+
+  function pass(params){
+    const z = params.weight.map((w,i) => x*w + params.bias[i]);
+    const active = z.map(value => Math.max(0,value));
+    const prediction = params.base + dot(active,params.output);
+    const error = prediction-target;
+    return {z,active,prediction,error,loss:0.5*error**2};
+  }
+  const before = pass(original);
+  const hiddenGradient = before.z.map((value,i) => value > 0 ? before.error * original.output[i] : 0);
+  const result = {
+    weight:original.weight.map((w,i) => w-eta*x*hiddenGradient[i]),
+    bias:original.bias.map((b,i) => b-eta*hiddenGradient[i]),
+    output:original.output.map((w,i) => w-eta*before.error*before.active[i]),
+    base:original.base-eta*before.error
+  };
+  const after = pass(result);
+  const steps = ['读输入','加权求和','应用 ReLU','算预测与损失','反向算梯度','更新并重算'];
+  const cards = [
+    ['input',45,137,173,76,'输入特征 x'],
+    ['first',318,87,205,76,'隐藏单元 1'],
+    ['second',318,193,205,76,'隐藏单元 2'],
+    ['output',642,137,165,76,'输出 · 预测值']
+  ];
+  let selected = null;
+
+  function frame(step){
+    const update = step === 5, p = update ? after : before;
+    const labels = [
+      'x = ' + fmt(x,2),
+      step < 1 ? '等待输入' : step === 1 ? '加权和 ' + fmt(p.z[0],2) : '激活值 ' + fmt(p.active[0],2),
+      step < 1 ? '等待输入' : step === 1 ? '加权和 ' + fmt(p.z[1],2) : '激活值 ' + fmt(p.active[1],2),
+      step < 3 ? '等待隐藏层' : fmt(p.prediction,3)
+    ];
+    let s = svgOpen(850,345,'一个小网络的一次训练') +
+      '<g class="training-svg"><defs>' +
+      '<marker id="training-forward" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5"><path d="M0,0 L7,3.5 L0,7 Z" fill="#148474"/></marker>' +
+      '<marker id="training-backward" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5"><path d="M0,0 L7,3.5 L0,7 Z" fill="#b94b20"/></marker></defs>';
+    s += tex(425,36,steps[step],'svgtitle');
+    for(const y of [125,231]){
+      const color = step >= 1 ? '#148474' : '#bfcfd1';
+      s += line(218,175,305,y,color,step>=1 ? 2.2 : 1.3,step>=1?'marker-end="url(#training-forward)"':'');
+      if(step === 4){
+        s += line(641,175,535,y,'#b94b20',y===125 ? 2.8 : 1.3,'stroke-dasharray="6 4" marker-end="url(#training-backward)"');
+      }else{
+        const live = step>=3 && y===125;
+        s += line(523,y,631,175,live?'#148474':'#bfcfd1',live?2.2:1.3,live?'marker-end="url(#training-forward)"':'');
+      }
+    }
+    cards.forEach(([key,X,Y,W,H,title],i) => {
+      const active = selected === key || (step === 0 && i===0) ||
+        (step === 1 && (i===1 || i===2)) || (step === 2 && i===1) ||
+        (step >= 3 && i===3);
+      s += `<g role="button" tabindex="0" aria-pressed="${selected===key}" aria-label="${title}，${labels[i]}" data-training-node="${key}">`;
+      s += rect(X,Y,W,H,active?'#e0f2ee':'#f7faf9',
+        `rx="12" stroke="${selected===key?'#0a635b':active?'#71b6ab':'#cbdcde'}" stroke-width="${selected===key?2.5:1.3}"`);
+      s += tex(X+W/2,Y+28,title,'t');
+      s += tex(X+W/2,Y+54,labels[i],'lbl');
+      s += '</g>';
+    });
+    const status = step < 3 ? '目标值 y = ' + fmt(target,2) : '目标值 ' + fmt(target,2) + '   ·   预测误差 +' + fmt(p.error,3);
+    s += tex(425,310,status,'mut') + '</g></svg>';
+    s = '<div class="training-diagram">' + s + '<div class="training-mobile-flow">' +
+      cards.map(([key,,,,,title], i) => `<button type="button" data-training-node="${key}" aria-pressed="${selected===key}"><b>${title}</b><span>${labels[i]}</span></button>`).join('') +
+      '<p>' + status + '</p></div></div>';
+    s += '<div class="training-steps" aria-label="训练步骤">' + steps.map((name,i) =>
+      '<button type="button" data-training-step="' + i + '"' + (i===step?' aria-current="step"':'') + '>' + name + '</button>'
+    ).join('') + '</div>';
+    paint(s);
+    document.querySelectorAll('[data-training-step]').forEach(button => {
+      button.onclick = () => {
+        stop();
+        setStep(+button.dataset.trainingStep);
+        document.querySelector('[aria-current="step"]')?.focus();
+      };
+    });
+    document.querySelectorAll('[data-training-node]').forEach(node => {
+      const choose = () => {
+        selected = node.dataset.trainingNode;
+        render();
+        [...document.querySelectorAll(`[data-training-node="${selected}"]`)]
+          .find(control => control.getClientRects().length)?.focus();
+      };
+      node.onclick = choose;
+      node.onkeydown = event => {
+        if(event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        choose();
+      };
+    });
+  }
+
+  function info(step){
+    const descriptions = [
+      '用一条样本手算。输入 x 是网络能看到的数，目标值 y 是希望它预测出来的数。本例 x = 0.5，y = 1.0。',
+      '两个单元读同一个输入，但各有自己的权重和偏置。第一个算出 0.50，第二个算出 −0.75。',
+      'ReLU 保留 0.50，把 −0.75 变成 0。看第二个单元：它在这瓶酒上暂时没有贡献。',
+      '把两个单元的贡献加到输出偏置 0.40 上，得到预测值 1.40。预测偏高 0.40，半平方损失为 0.08。',
+      '从输出误差 0.40 往回算。第一个单元收到梯度 0.80；第二个单元的 ReLU 关闭，所以这一轮传回 0。',
+      '学习率取 0.10。沿负梯度更新参数后，重新预测同一条样本。预测值从 1.400 变为 1.152，更接近目标值 1.0。'
+    ];
+    const formulas = [
+      'x = 0.50，y = 1.00',
+      'z₁ = 1×0.5+0 = 0.50<br>z₂ = −1×0.5−0.25 = −0.75',
+      'aⱼ = max(0, zⱼ)<br>a = [0.50, 0]',
+      'ŷ = 0.40 + 2×0.50 − 1×0 = 1.40<br>J = (1.40−1.00)² / 2 = 0.08',
+      '∂J/∂z₁ = 0.40×2×1 = 0.80<br>∂J/∂z₂ = 0.40×(−1)×0 = 0',
+      'w₁ ← 1 − 0.10×0.40 = 0.96<br>J: ' + fmt(before.loss,4) + ' → ' + fmt(after.loss,4)
+    ];
+    $('p1tag').textContent = steps[step];
+    setInfo('<p>' + descriptions[step] + '</p>');
+    const p = step===5 ? after : before;
+    let details = kv('目标值 y',fmt(target,2));
+    if(step>=3) details += kv('预测值 ŷ',fmt(p.prediction,3)) + kv('半平方损失',fmt(p.loss,4));
+    if(selected){
+      const params = step===5 ? result : original;
+      const local = {
+        'input':'输入 x = 0.50。两个隐藏单元读取同一个输入。',
+        'first':'单元 1：z = ' + fmt(params.weight[0],2) + '×0.50 + (' + fmt(params.bias[0],2) + ') = ' + fmt(p.z[0],2),
+        'second':'单元 2：z = ' + fmt(p.z[1],2) + '，ReLU 输出 0。',
+        'output':step>=3 ? '输出偏置加上两个单元的贡献，得到预测值 ' + fmt(p.prediction,3) + '。' : '先算两个单元的贡献，再得到预测值。'
+      };
+      details += '<p class="muted">' + local[selected] + '</p>';
+    }
+    setExtra(details);
+    setFormula('<span class="fx">' + formulas[step] + '</span>');
+  }
+
+  TABS.push({
+    nav: '前向·反向',
+    title:'一个小网络怎样训练一次？',
+    lead:'从一个输入和一个目标值出发。跟着六步计算，看误差怎样变成对参数的更新。',
+    subs:['入门：一次训练', '进阶：分类网络'],
+    look(step, sub){
+      if(sub) return '';
+      return [
+        '点「下一步」或下方的「加权求和」。整段只跟踪一条样本。',
+        '同一个输入到达两个单元，为什么一个结果是正数、另一个是负数？',
+        '对照两个隐藏单元的激活值，找出哪个单元被置零。',
+        '用预测值减去目标值，先看误差方向，再看误差有多大。',
+        '跟着橙色虚线从右向左看，比较两个隐藏单元收到的梯度。',
+        '比较更新前和更新后的预测值。展开公式可核对损失。'
+      ][step];
+    },
+    get hint(){ return L.sub ? advanced.hint : '<span>点方框看算式，点下方步骤直接跳转。</span>'; },
+    enter(sub){
+      selected = null;
+      $('title').textContent = sub ? advanced.title : this.title;
+      $('lead').textContent = sub ? advanced.lead : this.lead;
+      $('p2t').textContent = sub ? advanced.p2 : '关键读数';
+      if(sub){ advanced.enter(); return; }
+      setMax(steps.length-1);
+      render();
+    },
+    frame(step){ L.sub ? advanced.frame(step) : frame(step); },
+    info(step){ L.sub ? advanced.info(step) : info(step); }
+  });
+})();
+
+/* =========================================================
+   TAB 1 — CNN: convolution, pooling, receptive field
+   ========================================================= */
+(function () {
+  const IMG = [
+    [0, 0, 0, 0, 0, 0],
+    [0, 1, 1, 1, 1, 0],
+    [0, 1, 0, 0, 0, 0],
+    [0, 1, 0, 0, 0, 0],
+    [0, 1, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0]
+  ];
+  const KERNELS = {
+    v: { name: '竖直边缘', k: [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]] },
+    h: { name: '水平边缘', k: [[-1, -2, -1], [0, 0, 0], [1, 2, 1]] },
+    blur: { name: '均值模糊', k: [[1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9], [1 / 9, 1 / 9, 1 / 9]] },
+    sharp: { name: '锐化', k: [[0, -1, 0], [-1, 5, -1], [0, -1, 0]] }
+  };
+  const IX = 34, IY = 106, IC = 54, OY = 112;
+  const KX = 404, KY = 98, KC = 44;
+  const RFX = 630, RFY = 210, RFC = 30;
+  let sub = 0, K = 'v', stride = 1, selOut = null, selIn = null, rf = { r: 1, c: 1 };
+
+  function conv() {
+    const k = KERNELS[K].k, s = stride, n = Math.floor((6 - 3) / s) + 1, out = [];
+    for (let r = 0; r < n; r++) {
+      const row = [];
+      for (let c = 0; c < n; c++) {
+        let v = 0;
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) v += IMG[r * s + i][c * s + j] * k[i][j];
+        row.push(v);
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  const conv1 = () => { const old = stride; stride = 1; const o = conv(); stride = old; return o; };
+
+  /* ---------------- convolution view ---------------- */
+  function drawConv(step) {
+    const k = KERNELS[K].k, s = stride, n = Math.floor((6 - 3) / s) + 1;
+    const out = conv(), maxO = Math.max(...out.flat().map(Math.abs), 0.5), maxK = Math.max(...k.flat().map(Math.abs), 0.01);
+    const row = Math.floor(step / n), col = step % n;
+    const active = selOut || { r: row, c: col };
+    const prev = step > 0 ? { r: Math.floor((step - 1) / n), c: (step - 1) % n } : { r: row, c: col };
+    const ox = OX0(), oc = OC();
+    let sv = '';
+
+    sv += tex(IX + 3 * IC, 92, '输入 6×6', 'hd');
+    sv += tex(KX + 1.5 * KC, 84, '卷积核 3×3', 'hd');
+    sv += tex(KX + 1.5 * KC, 266, KERNELS[K].name, 'faint');
+    sv += tex(ox + n * oc / 2, 100, '特征图 ' + n + '×' + n, 'hd');
+
+    /* input grid */
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+      const v = IMG[r][c], x = IX + c * IC, y = IY + r * IC;
+      sv += rect(x, y, IC, IC, mix('#f5faf9', '#123c46', v), 'stroke="#dbe7e6"');
+      if (v > 0.5) sv += tex(x + IC - 6, y + 14, '1', 'faint', 'end', 'fill="#9fd8cb"');
+    }
+    /* moving window */
+    const wx = IX + active.c * s * IC, wy = IY + active.r * s * IC, ww = 3 * IC;
+    const px = IX + prev.c * s * IC, py = IY + prev.r * s * IC;
+    sv += `<rect x="${wx}" y="${wy}" width="${ww}" height="${ww}" fill="#0f766e" fill-opacity=".10" stroke="#0f766e" stroke-width="3" rx="2">
+      <animate attributeName="x" from="${px}" to="${wx}" dur=".32s" fill="freeze"/>
+      <animate attributeName="y" from="${py}" to="${wy}" dur=".32s" fill="freeze"/></rect>`;
+    sv += tex(wx + ww / 2, wy - 7, '感受野', 'faint', 'middle', 'fill="#0f766e"');
+
+    /* kernel card */
+    sv += rect(KX - 12, KY - 12, 3 * KC + 24, 3 * KC + 34, '#f8fbfb', 'rx="10" stroke="#dbe7e6"');
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const v = k[i][j], x = KX + j * KC, y = KY + i * KC;
+      const fill = v >= 0 ? mix('#ffffff', '#0f766e', Math.abs(v) / maxK) : mix('#ffffff', '#c2410c', Math.abs(v) / maxK);
+      sv += rect(x, y, KC, KC, fill, 'stroke="#e2ecec"');
+      sv += tex(x + KC / 2, y + KC / 2 + 4, fmt(v, 2), 'val', 'middle', `fill="${Math.abs(v) / maxK > .62 ? '#fff' : '#0c2430'}"`);
+    }
+    sv += tex(KX + 1.5 * KC, KY + 3 * KC + 18, '每个格子 = 一个权重', 'faint');
+
+    /* arrow kernel → output row */
+    const ty = OY + active.r * oc + oc / 2;
+    sv += `<path d="M${KX + 3 * KC + 14},${KY + 66} C${KX + 3 * KC + 50},${KY + 66} ${ox - 40},${ty} ${ox - 6},${ty}" fill="none" stroke="#8fb3b4" stroke-width="1.4" stroke-dasharray="4 4"/>`;
+    sv += `<path d="M${ox - 14},${ty - 4} L${ox - 5},${ty} L${ox - 14},${ty + 4}" fill="none" stroke="#8fb3b4" stroke-width="1.4"/>`;
+    sv += flowDot(KX + 3 * KC + 14, KY + 66, ox - 8, ty, '#0f766e', 0.7, 3);
+
+    /* output grid */
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const idx = r * n + c, x = ox + c * oc, y = OY + r * oc, done = idx <= step;
+      const v = out[r][c];
+      let fill = '#f7fbfa', stroke = '#dbe7e6', txt = '';
+      if (done) {
+        fill = divc(v, -maxO, maxO);
+        txt = tex(x + oc / 2, y + oc / 2 + 4, fmt(v, 1), 'val', 'middle', `fill="${inkOn(fill)}"`);
+      }
+      const isSel = active.r === r && active.c === c;
+      sv += rect(x, y, oc - 4, oc - 4, fill, `rx="4" stroke="${isSel ? '#c77d0a' : stroke}" stroke-width="${isSel ? 2.6 : 1}" ${!done ? 'stroke-dasharray="4 4"' : ''}${idx === step ? ' class="pop"' : ''}`);
+      sv += txt;
+    }
+    /* progress */
+    sv += tex(ox, 372, `已计算 ${step + 1} / ${n * n} 个位置`, 'lbl', 'start');
+    const barW = 220, prog = (step + 1) / (n * n);
+    sv += rect(ox, 382, barW, 6, '#e6efef', 'rx="3"') + rect(ox, 382, barW * prog, 6, '#0f766e', 'rx="3"');
+    sv += tex(ox, 408, '同一个卷积核扫过全图 → 权重共享', 'faint', 'start');
+    sv += tex(IX, 392, '亮点 = 输入值为 1', 'faint', 'start');
+    sv += tex(IX, 410, '深绿 / 橙 = 正 / 负响应', 'faint', 'start');
+    return sv;
+  }
+  function OX0() { return stride === 2 ? 648 : 606; }
+  function OC() { return stride === 2 ? 86 : 56; }
+
+  /* ---------------- pooling view ---------------- */
+  const PF = [[1, 3, -1, 0], [2, 4, 1, -1], [-2, 0, 5, 3], [0, 1, 2, 6]];
+
+  function drawPool(step) {
+    const f = PF, n = 4, r = Math.floor(step / 2), c = step % 2;
+    const call = (rr, cc) => [f[2 * rr][2 * cc], f[2 * rr][2 * cc + 1], f[2 * rr + 1][2 * cc], f[2 * rr + 1][2 * cc + 1]];
+    const vals = call(r, c), mx = Math.max(...vals);
+    const maxO = Math.max(...f.flat().map(Math.abs), 0.5);
+    const X = 62, Y = 118, C = 66, OXp = 548, OYp = 168, OCp = 92;
+    let s = '';
+    s += tex(X + 4 * C, 100, '特征图 4×4', 'hd');
+    s += tex(OXp + 2 * OCp, 146, '池化输出 2×2', 'hd');
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const v = f[i][j], x = X + j * C, y = Y + i * C;
+      s += rect(x, y, C, C, divc(v, -maxO, maxO), 'stroke="#fff" stroke-width="2"');
+      s += tex(x + C / 2, y + C / 2 + 4, fmt(v, 1), 'val', 'middle', `fill="${inkOn(divc(v, -maxO, maxO))}"`);
+    }
+    s += `<rect x="${X + (activePool().c) * 2 * C}" y="${Y + (activePool().r) * 2 * C}" width="${2 * C}" height="${2 * C}" fill="#0f766e" fill-opacity=".08" stroke="#c77d0a" stroke-width="3" rx="3"/>`;
+    s += tex(X + 4 * C, 418, '2×2 窗口，步长 2，取最大值', 'faint');
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const x = OXp + j * OCp, y = OYp + i * OCp, idx = i * 2 + j, done = idx <= step;
+      const vv = Math.max(...call(i, j));
+      let fill = '#f7fbfa', t = '';
+      if (done) { fill = divc(vv, -maxO, maxO); t = tex(x + OCp / 2 - 2, y + OCp / 2 + 8, fmt(vv, 1), 'val', 'middle', `fill="${inkOn(fill)}" font-size="16"`); }
+      s += rect(x, y, OCp - 6, OCp - 6, fill, `rx="8" stroke="${(i === r && j === c) ? '#c77d0a' : '#dbe7e6'}" stroke-width="${(i === r && j === c) ? 3 : 1}"`);
+      s += t;
+    }
+    s += tex(X + 4 * C + 34, 250, '→', 'hd', 'middle', 'font-size="26" fill="#8fb3b4"');
+    return s;
+  }
+  function activePool() { return { r: Math.floor(L.step / 2), c: L.step % 2 }; }
+
+  /* ---------------- receptive field ---------------- */
+  function drawRF(step) {
+    const C = RFC, X1 = 44, Y1 = 132, X2 = 348, Y2 = 168, X3 = RFX, Y3 = RFY;
+    let s = '';
+    const G = (x, y, n, fillFn, stroke = '#dbe7e6') => {
+      let g = '';
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const v = fillFn(i, j);
+        g += rect(x + j * C, y + i * C, C, C, v, `stroke="${stroke}"`);
+      }
+      return g;
+    };
+    s += tex(X1 + 4 * C, Y1 - 14, '输入 8×8', 'hd');
+    s += tex(X2 + 3 * C, Y2 - 14, '卷积 1 · 6×6', 'hd');
+    s += tex(X3 + 2 * C, Y3 - 14, '卷积 2 · 4×4', 'hd');
+    s += G(X1, Y1, 8, (i, j) => (i + j) % 2 ? '#dfeeea' : '#f7fbfa');
+    s += G(X2, Y2, 6, () => '#f7fbfa');
+    s += G(X3, Y3, 4, () => '#f7fbfa');
+    /* links */
+    s += `<path d="M${X1 + 8 * C + 6},${Y1 + 4 * C} C${X1 + 8 * C + 40},${Y1 + 4 * C} ${X2 - 34},${Y2 + 3 * C} ${X2 - 6},${Y2 + 3 * C}" stroke="#9fb8bd" fill="none" stroke-width="1.4" stroke-dasharray="4 4"/>`;
+    s += `<path d="M${X2 + 6 * C + 6},${Y2 + 3 * C} C${X2 + 6 * C + 40},${Y2 + 3 * C} ${X3 - 34},${Y3 + 2 * C} ${X3 - 6},${Y3 + 2 * C}" stroke="#9fb8bd" fill="none" stroke-width="1.4" stroke-dasharray="4 4"/>`;
+    s += tex(X2 - 18, Y2 + 3 * C - 8, '3×3', 'faint', 'end');
+    s += tex(X3 - 18, Y3 + 2 * C - 8, '3×3', 'faint', 'end');
+
+    const { r, c } = rf;
+    if (step >= 1) {
+      s += `<rect x="${X2 + c * C}" y="${Y2 + r * C}" width="${3 * C}" height="${3 * C}" fill="#0f766e" fill-opacity=".14" stroke="#0f766e" stroke-width="2.5" class="fade"/>`;
+      s += `<rect x="${X1 + c * C}" y="${Y1 + r * C}" width="${5 * C}" height="${5 * C}" fill="none" stroke="#0f766e" stroke-width="2" stroke-dasharray="6 4" class="fade"/>`;
+    }
+    if (step >= 2) {
+      s += `<rect x="${X1 + c * C}" y="${Y1 + r * C}" width="${5 * C}" height="${5 * C}" fill="#6d28d9" fill-opacity=".10" stroke="#6d28d9" stroke-width="3" class="fade"/>`;
+    }
+    s += `<rect x="${X3 + c * C}" y="${Y3 + r * C}" width="${C}" height="${C}" fill="#c77d0a" fill-opacity=".9" stroke="#fff" stroke-width="2" class="pop"/>`;
+    s += tex(X3 + c * C + C / 2, Y3 + r * C - 8, '选中', 'faint', 'middle', 'fill="#c77d0a"');
+    s += tex(390, 452, '两层 3×3 卷积、步长 1：一个神经元的感受野 = 5×5；叠 k 层 = (2k+1)×(2k+1)', 'lbl');
+    return s;
+  }
+
+  /* ---------------- frame / info ---------------- */
+  function frame(step) {
+    let s = '';
+    if (sub === 0) {
+      if (selIn) {
+        /* keep the computation of the selected output, mark the shared pixel */
+      }
+      s = drawConv(step);
+      if (selIn) {
+        const sx = IX + selIn.c * IC, sy = IY + selIn.r * IC;
+        s += `<rect x="${sx}" y="${sy}" width="${IC}" height="${IC}" fill="none" stroke="#c77d0a" stroke-width="3"/>`;
+      }
+    } else if (sub === 1) s = drawPool(step);
+    else s = drawRF(step);
+    paint(svgOpen(900, 470, '卷积神经网络：卷积、池化与感受野') + s + '</svg>');
+    canvasClick((mx, my) => {
+      if (sub === 0) {
+        const n = Math.floor((6 - 3) / stride) + 1, ox = OX0(), oc = OC();
+        if (mx > ox - 2 && mx < ox + n * oc && my > OY - 2 && my < OY + n * oc) {
+          const c = Math.floor((mx - ox) / oc), r = Math.floor((my - OY) / oc);
+          if (c < n && r < n) { selOut = { r, c }; selIn = null; L.step = Math.max(L.step, r * n + c); frame(L.step); info(L.step); return; }
+        }
+        if (mx > IX && mx < IX + 6 * IC && my > IY && my < IY + 6 * IC) {
+          selIn = { r: Math.floor((my - IY) / IC), c: Math.floor((mx - IX) / IC) };
+          selOut = null; frame(step); info(step); return;
+        }
+        selOut = null; selIn = null; frame(step); info(step);
+      } else if (sub === 2) {
+        if (mx > RFX && mx < RFX + 120 && my > RFY && my < RFY + 120) {
+          rf = { r: clamp(Math.floor((my - RFY) / RFC), 0, 3), c: clamp(Math.floor((mx - RFX) / RFC), 0, 3) };
+          frame(step); info(step);
+        }
+      }
+    }, 900, 470);
+  }
+
+  function info(step) {
+    if (sub === 0) {
+      const k = KERNELS[K].k, s = stride, n = Math.floor((6 - 3) / s) + 1, out = conv();
+      const active = selOut || { r: Math.floor(step / n), c: step % n };
+      const vals = [];
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
+        vals.push({ x: IMG[active.r * s + i][active.c * s + j], w: k[i][j] });
+      const v = out[active.r][active.c];
+      const terms = vals.map(t => `${fmt(t.x, 0)}×${fmt(t.w, 2)}`).join(' + ');
+      $('p1tag').textContent = selIn ? '权重共享' : '卷积';
+      let h = '';
+      if (selIn) {
+        h = `<p>你选中了输入像素 <b>(${selIn.r + 1}, ${selIn.c + 1})</b>。它被 <b>${countUse(selIn)}</b> 个输出位置复用，但每次用的是<b>同一组 9 个权重</b>。</p>` +
+          kv('参数量', '3×3 = 9（+1 个偏置）') +
+          kv('若换成全连接', '36 × ' + (n * n) + ' = ' + (36 * n * n)) +
+          `<div class="callout">权重共享带来<b>平移等变</b>：图案移到别处，响应也会跟着移动，不必重新学习。</div>`;
+      } else {
+        h = `<div class="big">Σ = ${fmt(v, 2)}</div><p>窗口左上角 (${active.r * s + 1}, ${active.c * s + 1})，滑到输出位置 (${active.r + 1}, ${active.c + 1})。</p>` +
+          kv('步长 / 填充', s + ' / 0') +
+          kv('输出尺寸', `${n}×${n}`) +
+          `<p class="mono" style="margin:6px 0 0;color:#40606c;font-size:11.5px">${terms}</p>` +
+          `<div class="callout">卷积核不是“看整张图”，而是每次只看 <b>3×3</b> 的局部窗口。</div>`;
+      }
+      setInfo(h);
+      setExtra(table(['u,v', '输入', '权重', '乘积'], vals.map((t, idx) => ['(' + Math.floor(idx / 3) + ',' + idx % 3 + ')', fmt(t.x, 0), fmt(t.w, 2), fmt(t.x * t.w, 2)]).concat([['Σ', '', '', fmt(v, 2)]])));
+      setFormula('<span class="fx">y<sub>ij</sub> <span class="op">=</span> Σ<sub>u,v</sub> x<sub>i+u, j+v</sub> · w<sub>uv</sub> <span class="op">+</span> b<br><small>输出尺寸 = (H − k + 2p)/s + 1</small></span>');
+    } else if (sub === 1) {
+      const f = PF, { r, c } = activePool();
+      const vals = [f[2 * r][2 * c], f[2 * r][2 * c + 1], f[2 * r + 1][2 * c], f[2 * r + 1][2 * c + 1]];
+      const mx = Math.max(...vals);
+      $('p1tag').textContent = '池化';
+      setInfo(`<div class="big">max = ${fmt(mx, 2)}</div><p>2×2 窗口只保留最强的响应，其余丢弃。特征图从 4×4 降到 2×2。</p>` +
+        kv('窗口', `行 ${2 * r + 1}–${2 * r + 2}，列 ${2 * c + 1}–${2 * c + 2}`) +
+        kv('最小响应', fmt(Math.min(...vals), 2)) +
+        kv('可学习参数', '0'));
+      setExtra(table(['特征图位置', '响应'], vals.map((v, i) => [`(${2 * r + Math.floor(i / 2) + 1},${2 * c + i % 2 + 1})`, fmt(v, 2)]).concat([['max', fmt(mx, 2)]])));
+      setFormula('<span class="fx">y <span class="op">=</span> max(x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>, x<sub>4</sub>)<br><small>池化没有参数，只降低分辨率、扩大感受野</small></span>');
+    } else {
+      const lv = [['输入', '8×8', '1×1', '—'], ['卷积 1', '6×6', '3×3', '9×8+8'], ['卷积 2', '4×4', '5×5', '9×8×8+8'], ['再看一层', '2×2', '7×7', '9×8×8×8+8']];
+      $('p1tag').textContent = '感受野';
+      setInfo(`<p>选中的输出神经元，只通过一个 3×3 窗口看上一层；上一层每个神经元又看输入的一个 3×3。两层叠起来，它实际“看到”输入的 <b>5×5</b> 区域。</p>` +
+        kv('当前感受野', step === 0 ? '1×1（输出本身）' : step === 1 ? '3×3' : '5×5') +
+        kv('步长', '1') +
+        `<div class="callout">堆叠小卷积核比一个大卷积核更省参数：两层 3×3 = 18 个权重，一层 5×5 = 25 个权重，还多了两次非线性。</div>`);
+      setExtra(table(['层', '尺寸', '感受野', '参数'], lv));
+      setFormula('<span class="fx">r<sub>l</sub> <span class="op">=</span> r<sub>l−1</sub> <span class="op">+</span> (k − 1)·j<sub>l−1</sub><br><small>j：累计步长；k=3, s=1 时每层 +2</small></span>');
+    }
+  }
+  function countUse(p) {
+    const s = stride, n = Math.floor((6 - 3) / s) + 1;
+    let c = 0;
+    for (let r = 0; r < n; r++) for (let cc = 0; cc < n; cc++) {
+      if (p.r >= r * s && p.r < r * s + 3 && p.c >= cc * s && p.c < cc * s + 3) c++;
+    }
+    return c;
+  }
+
+  TABS.push({
+    nav: '卷积网络',
+    title: '卷积：把“看局部”写进结构',
+    lead: '一个 3×3 的卷积核在 6×6 输入上滑动，逐格产生特征图；再看池化如何降采样、感受野如何随层数变大。',
+    subs: ['卷积', '池化', '感受野'],
+    p1: '卷积在算什么',
+    p2: '这一格的明细',
+    hint: '<span><b>点击</b>特征图格子看它的 3×3 窗口</span><span><b>点击</b>输入像素看权重共享</span><span>切换卷积核与步长</span>',
+    enter(j) {
+      sub = j; selOut = null; selIn = null;
+      this.hint = j === 0
+        ? '<span><b>点击</b>特征图格子看它的 3×3 窗口</span><span><b>点击</b>输入像素看权重共享</span><span>切换卷积核与步长</span>'
+        : j === 1
+          ? '<span>蓝色窗口每次覆盖 2×2，取最大值</span><span><b>点击</b>输出格子回看窗口</span>'
+          : '<span><b>点击</b>最右侧 4×4 的格子，换一个神经元看它的感受野</span>';
+      if (j === 0) setMax(Math.floor((6 - 3) / stride) ** 2 - 1);
+      if (j === 1) setMax(3);
+      if (j === 2) setMax(2);
+      render();
+    },
+    after() { if (sub === 0) addControls(); },
+    frame, info
+  });
+
+  function addControls() {
+    const hint = $('hint');
+    if (sub !== 0) return;
+    hint.querySelectorAll('.ctrls').forEach(n => n.remove());
+    const wrap = document.createElement('span');
+    wrap.className = 'ctrls';
+    wrap.style.cssText = 'display:flex;gap:6px;align-items:center;margin-left:auto'
+    wrap.innerHTML = `<b>核</b><select id="ksel" style="font:inherit;font-size:11.5px;padding:2px 4px;border:1px solid #d3e1e3;border-radius:6px;background:#fff">
+      ${Object.entries(KERNELS).map(([k, v]) => `<option value="${k}" ${k === K ? 'selected' : ''}>${v.name}</option>`).join('')}</select>
+      <b>步长</b><select id="ssel" style="font:inherit;font-size:11.5px;padding:2px 4px;border:1px solid #d3e1e3;border-radius:6px;background:#fff">
+      <option value="1" ${stride === 1 ? 'selected' : ''}>1</option><option value="2" ${stride === 2 ? 'selected' : ''}>2</option></select>`;
+    hint.appendChild(wrap);
+    wrap.querySelector('#ksel').onchange = e => { stop(); K = e.target.value; selOut = null; selIn = null; L.step = 0; L.max = Math.floor((6 - 3) / stride) ** 2 - 1; render(); };
+    wrap.querySelector('#ssel').onchange = e => { stop(); stride = +e.target.value; selOut = null; selIn = null; L.step = 0; L.max = Math.floor((6 - 3) / stride) ** 2 - 1; render(); };
+  }
+})();
+
+/* =========================================================
+   TAB 2 — GNN: message passing on a small graph
+   ========================================================= */
+(function () {
+  const P = [[120, 150], [235, 125], [240, 265], [120, 340], [390, 140], [495, 220], [400, 310], [500, 360]];
+  const R = 22;
+  const HOMO = [[0, 1], [0, 2], [1, 2], [2, 3], [1, 3], [4, 5], [4, 6], [5, 7], [6, 7], [2, 4], [3, 6]];
+  const HET = [[0, 4], [0, 5], [0, 6], [1, 4], [1, 6], [1, 5], [2, 5], [2, 7], [3, 6], [3, 7]];
+  const X0 = [0, 0.2, 0.05, 0, 1, 0.95, 1, 0.9];
+  const MX = 614, MY = 158, MC = 24;
+  let graphType = 'homo', agg = 'mean', self = true, layers = 2, sel = null;
+  let adj = [], hist = [];
+
+  const E = () => graphType === 'homo' ? HOMO : HET;
+  function rebuild() {
+    adj = Array.from({ length: 8 }, () => []);
+    E().forEach(([i, j]) => { adj[i].push(j); adj[j].push(i); });
+    hist = [X0.slice()];
+    for (let l = 0; l < 3; l++) hist.push(hist[l].map((v, i) => {
+      const nb = adj[i].map(j => hist[l][j]);
+      if (!nb.length) return v;
+      const a = agg === 'mean' ? avg(nb) : Math.max(...nb);
+      return clamp((self ? 0.6 * v : 0) + 0.8 * a, 0, 1);
+    }));
+  }
+  rebuild();
+
+  function hops(i) {
+    const d = Array(8).fill(9); d[i] = 0;
+    const q = [i];
+    while (q.length) {
+      const u = q.shift();
+      adj[u].forEach(v => { if (d[v] > d[u] + 1) { d[v] = d[u] + 1; q.push(v); } });
+    }
+    return d;
+  }
+
+  function frame(step) {
+    const vals = hist[step], prev = step > 0 ? hist[step - 1] : vals;
+    let s = '';
+    /* edges */
+    E().forEach(([i, j], k) => {
+      const [x1, y1] = P[i], [x2, y2] = P[j];
+      const hl = sel !== null && (i === sel || j === sel);
+      const dim = sel !== null && !hl;
+      s += line(x1, y1, x2, y2, hl ? '#c77d0a' : '#9db6bc', hl ? 2.6 : 1.5, `opacity="${dim ? .18 : .75}"`);
+      if (step > 0 && !dim) {
+        const dx = (x2 - x1), dy = (y2 - y1), L = Math.hypot(dx, dy);
+        const ux = dx / L, uy = dy / L;
+        const ax = x1 + ux * R, ay = y1 + uy * R, bx = x2 - ux * R, by = y2 - uy * R;
+        s += `<circle r="3" fill="#0f766e" opacity=".9"><animateMotion dur=".7s" begin="${(k % 4) * .05}s" path="M${ax},${ay} L${bx},${by}" fill="freeze"/></circle>`;
+        s += `<circle r="3" fill="#6d28d9" opacity=".8"><animateMotion dur=".7s" begin="${(k % 4) * .05 + .12}s" path="M${bx},${by} L${ax},${ay}" fill="freeze"/></circle>`;
+      }
+    });
+    /* nodes */
+    const hd = sel !== null ? hops(sel) : null;
+    P.forEach(([x, y], i) => {
+      const c = heat(vals[i]);
+      const rIn = R + (hd && i === sel ? 6 : 0);
+      let g = `<circle cx="${x}" cy="${y}" r="${rIn}" fill="${c}" stroke="#fff" stroke-width="2">
+        <animate attributeName="fill" from="${heat(prev[i])}" to="${c}" dur=".55s" fill="freeze"/></circle>`;
+      g += tex(x, y + 4, fmt(vals[i], 2), 'val', 'middle', `fill="${inkOn(c)}" font-size="11.5"`);
+      g += tex(x, y + R + 15, 'v' + i, 'faint');
+      if (sel === i) g += `<circle cx="${x}" cy="${y}" r="${R + 12}" fill="none" stroke="#c77d0a" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+      else if (hd && hd[i] === 1) g += `<circle cx="${x}" cy="${y}" r="${R + 8}" fill="none" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="4 4" opacity=".9"/>`;
+      else if (hd && hd[i] === 2) g += `<circle cx="${x}" cy="${y}" r="${R + 8}" fill="none" stroke="#6d28d9" stroke-width="1.3" stroke-dasharray="2 5" opacity=".8"/>`;
+      s += g;
+    });
+    if (sel !== null) {
+      s += tex(P[sel][0], P[sel][1] - R - 16, '选中', 'faint', 'middle', 'fill="#c77d0a"');
+    }
+    s += tex(44, 62, '图：' + (graphType === 'homo' ? '同配（簇内连接多）' : '异配（边只连不同簇）'), 'hd', 'start');
+    s += tex(44, 84, '粒子 = 沿边双向传递的消息；颜色 = 节点当前特征', 'faint', 'start');
+    s += tex(44, 432, '点击节点：实线 = 1 跳，虚线 = 2 跳', 'faint', 'start');
+
+    /* adjacency matrix */
+    s += tex(MX, 108, '邻接矩阵 A', 'hd', 'start');
+    s += tex(MX, 126, '深色 = 有边；行 = 节点', 'faint', 'start');
+    for (let i = 0; i < 8; i++) {
+      s += tex(MX + i * MC + MC / 2, MY - 7, String(i), 'faint', 'middle', 'font-size="9.5"');
+      s += tex(MX - 7, MY + i * MC + MC / 2 + 3, String(i), 'faint', 'end', 'font-size="9.5"');
+      for (let j = 0; j < 8; j++) {
+        const has = adj[i].includes(j) || (self && i === j);
+        let fill = has ? (i === j ? '#c77d0a' : '#17414a') : '#f1f7f6';
+        s += rect(MX + j * MC, MY + i * MC, MC - 2, MC - 2, fill, 'rx="2"');
+        if (has && i !== j) s += tex(MX + j * MC + MC / 2 - 1, MY + i * MC + MC / 2 + 3, '1', 'faint', 'middle', 'fill="#cfe6e1" font-size="9"');
+      }
+      if (sel === i) s += rect(MX - 2, MY + i * MC - 2, 8 * MC + 2, MC - 2, 'none', 'stroke="#c77d0a" stroke-width="2"');
+    }
+    /* legend */
+    const lx = MX, ly = MY + 8 * MC + 24;
+    s += tex(lx, ly - 6, '节点特征 v（0 → 1）', 'faint', 'start');
+    for (let k = 0; k < 9; k++) s += rect(lx + k * 22, ly, 22, 10, PAL[k]);
+    s += tex(lx, ly + 24, '0', 'faint', 'start') + tex(lx + 198, ly + 24, '1', 'faint', 'end');
+
+    paint(svgOpen(900, 520, '图神经网络的消息传递与邻接矩阵') + s + '</svg>');
+    canvasClick((mx, my) => {
+      let best = null, bd = 1e9;
+      P.forEach(([x, y], i) => { const d = Math.hypot(mx - x, my - y); if (d < R + 6 && d < bd) { bd = d; best = i; } });
+      if (best !== null) { sel = best; frame(step); info(step); return; }
+      if (mx > MX && mx < MX + 8 * MC && my > MY && my < MY + 8 * MC) {
+        const i = Math.floor((my - MY) / MC);
+        sel = i; frame(step); info(step); return;
+      }
+      sel = null; frame(step); info(step);
+    }, 900, 520);
+  }
+
+  function stepInfo(step) {
+    const vals = hist[step];
+    const A = vals.slice(0, 4), B = vals.slice(4);
+    return `<div class="big">第 ${step} 层</div><p>${step === 0 ? '初始特征：左簇接近 0，右簇接近 1。' : '每个节点把自己和邻居的表示加权求和，再截断到 [0,1]。'}</p>` +
+      kv('左簇均值', fmt(avg(A), 2)) + kv('右簇均值', fmt(avg(B), 2)) +
+      kv('聚合方式', agg === 'mean' ? '均值（对度数不敏感）' : '最大值（取最强邻居）') +
+      kv('自环', self ? '保留自身 0.6·v' : '只聚合邻居');
+  }
+
+  function info(step) {
+    const vals = hist[step];
+    $('p1tag').textContent = step === 0 ? '初始' : '第 ' + step + ' 层';
+    let h = '';
+    if (sel === null) {
+      h = stepInfo(step) + `<div class="callout">点击任一节点，看它这一层的邻居、均值和更新后的值。</div>`;
+      const rows = [];
+      for (let i = 0; i < 8; i++) rows.push(['v' + i, fmt(hist[0][i], 2), fmt(vals[i], 2)]);
+      setExtra(table(['节点', '初始', '第 ' + step + ' 层'], rows));
+    } else {
+      const nb = adj[sel], nv = nb.map(j => vals[j]);
+      const a = agg === 'mean' ? avg(nv) : Math.max(...nv);
+      const pre = (self ? 0.6 * vals[sel] : 0) + 0.8 * a;
+      h = `<div class="big">v<sub>${sel}</sub> = ${fmt(vals[sel], 2)}</div>` +
+        `<p>节点 ${sel} 有 ${nb.length} 个邻居：${nb.join(', ') || '无'}。</p>` +
+        kv('自身项', self ? `0.6 × ${fmt(vals[sel], 2)}` : '关闭') +
+        kv('邻居 ' + (agg === 'mean' ? '均值' : '最大值'), fmt(a, 2)) +
+        kv('加权和', fmt(pre, 2) + ' → 截断 ' + fmt(vals[sel], 2)) +
+        `<div class="callout">${step === 0 ? '第 0 层还没有聚合，看到的是原始特征。点“下一步”观察消息如何改变它。' : '聚合后，节点不再只代表自己，而是代表它的 ' + step + ' 跳邻域。'}</div>`;
+      const t = table(['邻居', '第 ' + Math.max(0, step - 1) + ' 层值'], nb.map(j => ['v' + j, fmt(hist[Math.max(0, step - 1)][j], 2)]));
+      setExtra(t + `<p class="muted" style="margin-top:8px;font-size:11.5px">历史：${hist.map((h2, l) => `L${l} ${fmt(h2[sel], 2)}`).join(' · ')}</p>`);
+    }
+    setInfo(h);
+    setFormula('<div class="fx">m<sub>i</sub> <span class="op">=</span> AGG<sub>j∈N(i)</sub> h<sub>j</sub><sup>(l)</sup></div><div class="fx">h<sub>i</sub><sup>(l+1)</sup> <span class="op">=</span> σ( W<sub>self</sub> h<sub>i</sub><sup>(l)</sup> <span class="op">+</span> W<sub>nb</sub> · m<sub>i</sub> )</div><small>置换等变：邻居的顺序不影响结果</small>');
+  }
+
+  function controls() {
+    const hint = $('hint');
+    hint.querySelectorAll('.ctrls').forEach(n => n.remove());
+    const w = document.createElement('span');
+    w.className = 'ctrls';
+    w.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto';
+    const selStyle = 'font:inherit;font-size:11.5px;padding:2px 4px;border:1px solid #d3e1e3;border-radius:6px;background:#fff';
+    w.innerHTML = `<span style="display:flex;gap:4px;align-items:center"><b>层数</b><select id="gl" style="${selStyle}">${[1, 2, 3].map(v => `<option ${v === layers ? 'selected' : ''}>${v}</option>`).join('')}</select></span>
+      <span style="display:flex;gap:4px;align-items:center"><b>聚合</b><select id="ga" style="${selStyle}"><option value="mean" ${agg === 'mean' ? 'selected' : ''}>均值</option><option value="max" ${agg === 'max' ? 'selected' : ''}>最大值</option></select></span>
+      <span style="display:flex;gap:4px;align-items:center"><b>自环</b><select id="gs" style="${selStyle}"><option value="1" ${self ? 'selected' : ''}>保留</option><option value="0" ${!self ? 'selected' : ''}>关闭</option></select></span>
+      <span style="display:flex;gap:4px;align-items:center"><b>图</b><select id="gt" style="${selStyle}"><option value="homo" ${graphType === 'homo' ? 'selected' : ''}>同配</option><option value="het" ${graphType === 'het' ? 'selected' : ''}>异配</option></select></span>`;
+    hint.appendChild(w);
+    w.querySelector('#gl').onchange = e => { stop(); layers = +e.target.value; L.step = 0; setMax(layers); render(); };
+    w.querySelector('#ga').onchange = e => { stop(); agg = e.target.value; rebuild(); L.step = 0; render(); };
+    w.querySelector('#gs').onchange = e => { stop(); self = e.target.value === '1'; rebuild(); L.step = 0; render(); };
+    w.querySelector('#gt').onchange = e => { stop(); graphType = e.target.value; sel = null; rebuild(); L.step = 0; render(); };
+  }
+
+  TABS.push({
+    nav: '图网络',
+    title: '图神经网络：让消息沿边流动',
+    lead: '8 个节点、两个社区。每一层，节点收集邻居的消息并更新自己；切换同配 / 异配，看这个假设何时成立、何时失效。',
+    p1: '这一层在做什么',
+    p2: '节点读数',
+    hint: '<span><b>点击</b>节点查看邻居与聚合</span><span><b>点击</b>矩阵行选中节点</span><span>切换层数 / 聚合 / 同配异配</span>',
+    enter() { sel = null; setMax(layers); render(); },
+    after: controls,
+    frame, info
+  });
+})();
+
+/* =========================================================
+   TAB 3 — RNN / LSTM
+   ========================================================= */
+(function () {
+  const TOK = ['我', '爱', '人', '工', '智', '能'];
+  const EMB = [[.9, .2, -.4, .6], [-.3, .8, .5, -.2], [.7, -.6, .3, .9], [.2, .5, -.8, .4], [-.5, .9, .1, .3], [.8, .1, .7, -.6]];
+  const WX = [[.6, -.4, .2, .5], [-.3, .7, .1, -.5], [.5, .2, -.6, .3], [-.7, .4, .8, .1], [.2, -.5, .6, .7]];
+  const WH = [[.5, .1, -.2, .3, 0], [-.1, .6, .2, -.3, .1], [.2, -.2, .7, .1, -.4], [.3, .1, -.1, .5, .2], [-.2, .4, .1, -.2, .6]];
+  const B = [.05, -.05, .1, 0, -.1];
+  const H = [Array(5).fill(0)], Z = [];
+  for (let t = 0; t < 6; t++) {
+    const z = WH.map((w, j) => dot(w, H[t]) + dot(WX[j], EMB[t]) + B[j]);
+    Z.push(z); H.push(z.map(Math.tanh));
+  }
+
+  let sub = 0, gateSel = null;
+
+  /* ---------------- RNN unrolled ---------------- */
+  const RX = 62, RY = 118, RW = 102, RH = 150, RS = 136;
+  const rc = i => RX + i * RS + RW / 2;
+
+  function drawRNN(step) {
+    let s = '';
+    s += tex(44, 58, '按时间展开：同一个单元，重复使用同一组权重', 'hd', 'start');
+    for (let t = 0; t < 6; t++) {
+      const x = RX + t * RS, done = t <= step, cur = t === step;
+      s += rect(x, RY, RW, RH, done ? '#f8fcfb' : '#fbfdfd', `rx="10" stroke="${cur ? '#c77d0a' : '#dbe7e6'}" stroke-width="${cur ? 2.4 : 1}"`);
+      s += tex(x + 10, RY + 20, 't = ' + (t + 1), 'faint', 'start', `fill="${cur ? '#c77d0a' : '#93a9b1'}" font-size="10"`);
+      s += tex(x + RW - 10, RY + 20, 'h' + (t + 1), 'faint', 'end');
+      /* hidden bars */
+      const cx = x + RW / 2 - 8, y0 = RY + 34, dy = 21;
+      if (done) {
+        for (let j = 0; j < 5; j++) {
+          const v = H[t + 1][j], w = Math.abs(v) * 40;
+          s += rect(cx - 40, y0 + j * dy + 4, 80, 1, '#e8f0ef');
+          s += rect(v >= 0 ? cx : cx - w, y0 + j * dy, w, 10, divc(v), 'rx="2"');
+          if (cur) s += `<rect x="${v >= 0 ? cx : cx - w}" y="${y0 + j * dy}" width="${w}" height="10" fill="none" stroke="#fff" opacity=".5"><animate attributeName="opacity" from="0" to=".5" dur=".3s" fill="freeze"/></rect>`;
+        }
+      } else {
+        for (let j = 0; j < 5; j++) s += rect(cx - 40, y0 + j * dy + 4, 80, 1, '#e8f0ef');
+        s += tex(cx, y0 + 60, '?', 'faint', 'middle', 'font-size="14"');
+      }
+      /* token */
+      s += rect(x + 10, RY + 192, RW - 20, 42, t === step ? '#0c2430' : '#f7fbfa', `rx="8" stroke="#dbe7e6"`);
+      s += tex(x + RW / 2, RY + 219, TOK[t], 'val', 'middle', `font-size="17" fill="${t === step ? '#fff' : '#0c2430'}"`);
+      s += line(rc(t), RY + 192, rc(t), RY + RH + 4, '#b9cdd1', 1.2, 'stroke-dasharray="3 3"');
+      /* embedding strip */
+      for (let k = 0; k < 4; k++) s += rect(x + 20 + k * 17, RY + 244, 14, 9, divc(EMB[t][k], -.9, .9), 'rx="2"');
+      s += tex(x + 10, RY + 264, '嵌入 e' + (t + 1), 'faint', 'start', 'font-size="9"');
+      /* output */
+      s += line(rc(t), RY, rc(t), RY - 26, '#b9cdd1', 1.2);
+      s += `<circle cx="${rc(t)}" cy="${RY - 38}" r="12" fill="${t === step ? '#e5f4ef' : '#f7fbfa'}" stroke="#cfe2e2"/>`;
+      s += tex(rc(t), RY - 34, 'y', 'val', 'middle', 'font-size="10"');
+      /* recurrence */
+      if (t < 5) {
+        const ax = x + RW + 2, bx = x + RS - 2;
+        s += line(ax, RY + RH / 2, bx, RY + RH / 2, t < step ? '#0f766e' : '#c8d8da', 1.8);
+        s += `<path d="M${bx - 5},${RY + RH / 2 - 4} L${bx},${RY + RH / 2} L${bx - 5},${RY + RH / 2 + 4}" fill="none" stroke="${t < step ? '#0f766e' : '#c8d8da'}" stroke-width="1.8"/>`;
+        s += tex((ax + bx) / 2, RY + RH / 2 - 7, 'W', 'faint', 'middle', 'font-size="9"');
+        if (t === step) s += flowDot(ax, RY + RH / 2, bx, RY + RH / 2, '#0f766e', .5, 3);
+      }
+    }
+    s += tex(RX - 6, RY + 78, 'h₀ = 0', 'faint', 'end');
+    s += tex(44, 438, '同一个 W_h 在每一步复用 → 序列再长，参数量不变', 'lbl', 'start');
+    return s;
+  }
+
+  /* ---------------- gradient magnitudes on a shared scale ---------------- */
+  const GRADIENT_MODES = [
+    {label:'梯度消失', factor:.18, color:'#1d4ed8',
+     explanation:'每一步都在缩小梯度。传到较早时间步时，梯度已经很小，网络很难从早期输入中学习。'},
+    {label:'保持大小', factor:1, color:'#0f766e',
+     explanation:'每步乘 1，梯度保持原来的大小。这个对照能看清连乘本身怎样改变梯度。'},
+    {label:'梯度爆炸', factor:1.8, color:'#b94b20',
+     explanation:'每一步都在放大梯度。连乘后梯度会迅速变大，可能让参数一次更新得过多。'}
+  ];
+  let gradientMode = 0;
+  const gradientValues = factor => Array.from({length:6}, (_, t) => factor ** (5-t));
+  const gfmt = value => value < .01 ? value.toFixed(5) : fmt(value,2);
+  const GX = 72, GY = 105, GW = 101, GH = 61, GS = 139;
+  const gc = i => GX + i * GS + GW / 2;
+  const gradientY = value => 196 + (2 - Math.log10(value)) / 6 * 200;
+
+  function drawGrad(step){
+    const {label, factor, color} = GRADIENT_MODES[gradientMode];
+    const gradients = gradientValues(factor);
+    const current = 5-step;
+    const baseline = gradientY(1);
+    let s = tex(GX, 42, '反向传播从右往左：每退一步，梯度乘一次', 'hd', 'start');
+    s += tex(GX, 66, label + '　·　每步 × ' + factor + '　·　三种模式共用同一对数刻度', 'lbl', 'start');
+    for (const [value, tick] of [[100,'100'],[1,'1'],[.01,'0.01'],[.0001,'0.0001']]){
+      const y = gradientY(value);
+      s += line(GX-6,y,870,y,value===1?'#789296':'#d9e6e6',1,'stroke-dasharray="4 4"');
+      s += tex(GX-11,y+4,tick,value===1?'lbl':'faint','end');
+    }
+    gradients.forEach((gradient, t) => {
+      const x = GX+t*GS, reached = t>=current;
+      s += rect(x,GY,GW,GH,t===current?'#eff8f5':'#fbfdfd',
+        `rx="9" stroke="${t===current?color:'#dbe7e6'}" stroke-width="${t===current?2.2:1}"`);
+      s += tex(gc(t),GY+22,'时间步 h' + (t+1),'val');
+      s += tex(gc(t),GY+45,reached?gfmt(gradient):'待传播','lbl','middle',
+        `fill="${reached?color:'#788e95'}"`);
+      if(reached){
+        const y = gradientY(gradient);
+        s += rect(gc(t)-16,Math.min(y,baseline),32,Math.abs(y-baseline),color,'rx="3"');
+        s += `<circle cx="${gc(t)}" cy="${y}" r="4" fill="${color}"/>`;
+      }
+      s += tex(gc(t),415,'h'+(t+1),'faint');
+      if(t<5){
+        const left = x+GW+4, right = x+GS-4;
+        const activeColor = reached ? color : '#c9d9dc';
+        s += line(left,GY+30,right,GY+30,activeColor,1.8);
+        s += `<path d="M${left+5},${GY+26} L${left},${GY+30} L${left+5},${GY+34}" fill="none" stroke="${activeColor}" stroke-width="1.8"/>`;
+        if(t===current) s += flowDot(right,GY+30,left,GY+30,color,.55,3);
+      }
+    });
+    s += tex(GX,444,'从 h₆ 的 1.00 出发，往回 5 步后到 h₁：'+factor+'⁵ = '+gfmt(gradients[0]),'lbl','start');
+    return s;
+  }
+
+  function gradientControls(){
+    return '<div class="grad-controls" role="group" aria-label="选择梯度连乘因子">' +
+      '<span>每步梯度乘数</span>' + GRADIENT_MODES.map(({label,factor},i) =>
+        `<button type="button" data-gradient-mode="${i}" aria-pressed="${i===gradientMode}">${label} × ${factor}</button>`
+      ).join('') + '</div>';
+  }
+
+  /* ---------------- LSTM cell ---------------- */
+  const XS = [1, 1, 0, -1, 0, 1];
+  const DOC = [];
+  {
+    let c = 0;
+    for (let t = 0; t < 6; t++) {
+      const x = XS[t];
+      const f = sig(1.2 * x + 0.8), i = sig(2 * x - 0.5), g = Math.tanh(2 * x), o = sig(1 + 0.3 * x);
+      const cPrev = c;
+      c = f * cPrev + i * g;
+      DOC.push({ x, f, i, g, o, cPrev, c, h: o * Math.tanh(c) });
+    }
+  }
+  const GATES = [
+    { key: 'f', name: '遗忘门 f', color: '#1d4ed8', desc: '决定旧记忆 c 保留多少' },
+    { key: 'i', name: '输入门 i', color: '#0f766e', desc: '决定新候选 g 写入多少' },
+    { key: 'g', name: '候选 g', color: '#c77d0a', desc: '本步准备写入的新内容' },
+    { key: 'o', name: '输出门 o', color: '#6d28d9', desc: '决定 c 有多少暴露成 h' }
+  ];
+
+  function drawLSTM(step) {
+    const d = step === 0 ? { x: 0, f: .69, i: .38, g: 0, o: .74, cPrev: 0, c: 0, h: 0 } : DOC[step - 1];
+    let s = '';
+    s += tex(44, 52, '细胞状态 c：一条近乎直通的时间传送带', 'hd', 'start');
+    s += tex(44, 72, '门控用单通道示意参数，便于观察“记 / 忘 / 读”三个动作', 'faint', 'start');
+    /* conveyor */
+    s += rect(96, 92, 748, 14, '#e4efed', 'rx="7"');
+    s += tex(88, 103, 'c', 'lbl', 'end', 'font-size="13"');
+    s += tex(852, 103, 'c', 'lbl', 'start', 'font-size="13"');
+    for (let k = 0; k < 6; k++) s += tex(150 + k * 118, 124, 't=' + (k + 1), 'faint', 'middle', 'font-size="8.5"');
+    /* container */
+    if (step > 0) {
+      const px = 150 + (step - 1) * 118 - 46, py = 82;
+      const fill = divc(d.c, -2, 2);
+      s += `<rect x="${px}" y="${py}" width="92" height="34" rx="8" fill="${fill}" stroke="#fff" stroke-width="2"><animate attributeName="x" from="${px - 118}" to="${px}" dur=".5s" fill="freeze"/></rect>`;
+      s += tex(px + 46, py + 21, 'c = ' + fmt(d.c, 2), 'val', 'middle', `fill="${inkOn(fill)}" font-size="12"`);
+    } else {
+      s += tex(150 - 46 + 46, 103, 'c₀ = 0', 'val', 'middle', 'fill="#40606c"');
+    }
+    /* gate cards */
+    GATES.forEach((gt, k) => {
+      const x = 62 + k * 196, y = 152, w = 178, h = 84;
+      const val = d[gt.key], on = gateSel === gt.key;
+      s += rect(x, y, w, h, on ? '#fff8ef' : '#fbfdfd', `rx="12" stroke="${on ? '#c77d0a' : '#dbe7e6'}" stroke-width="${on ? 2.2 : 1}"`);
+      s += tex(x + 14, y + 22, gt.name, 'faint', 'start', `fill="${gt.color}" font-size="10.5"`);
+      s += tex(x + w - 14, y + 32, fmt(val, 2), 'val', 'end', `font-size="21" fill="${gt.color}"`);
+      s += rect(x + 14, y + 44, w - 28, 7, '#edf3f2', 'rx="3.5"');
+      s += rect(x + 14, y + 44, (w - 28) * clamp(val, 0, 1), 7, gt.color, 'rx="3.5"');
+      s += tex(x + 14, y + 72, gt.key === 'g' ? 'tanh(2x)' : `σ(${gt.key === 'f' ? '1.2x+0.8' : gt.key === 'i' ? '2x−0.5' : '1+0.3x'})`, 'faint', 'start', 'font-size="9"');
+      if (k < 3) s += line(x + w + 4, y + h / 2, x + 192, y + h / 2, '#dbe7e6', 1, 'stroke-dasharray="2 4"');
+    });
+    /* equation */
+    const eqY = 292;
+    s += tex(70, eqY, 'c', 'fx', 'start', 'font-size="15" font-style="italic" fill="#14333f"');
+    s += tex(80, eqY, 't', 'faint', 'start', 'font-size="9"');
+    s += tex(92, eqY, '=', 'fx', 'start', 'fill="#7a8f98"');
+    s += tex(110, eqY, fmt(d.f, 2), 'val', 'start', 'fill="#1d4ed8" font-size="16"');
+    s += tex(150, eqY, '×', 'fx', 'start', 'fill="#7a8f98"');
+    s += tex(166, eqY, fmt(d.cPrev, 2), 'val', 'start', 'font-size="16"');
+    s += tex(226, eqY, '+', 'fx', 'start', 'fill="#7a8f98"');
+    s += tex(242, eqY, fmt(d.i, 2), 'val', 'start', 'fill="#0f766e" font-size="16"');
+    s += tex(282, eqY, '×', 'fx', 'start', 'fill="#7a8f98"');
+    s += tex(298, eqY, fmt(d.g, 2), 'val', 'start', 'fill="#c77d0a" font-size="16"');
+    s += tex(340, eqY, '=', 'fx', 'start', 'fill="#7a8f98"');
+    s += tex(356, eqY, fmt(d.c, 2), 'val', 'start', 'font-size="19" fill="#0c2430"');
+    s += tex(560, eqY, 'h', 'fx', 'start', 'font-size="15" font-style="italic" fill="#14333f"');
+    s += tex(570, eqY, 't', 'faint', 'start', 'font-size="9"');
+    s += tex(582, eqY, '= o × tanh(c) =', 'fx', 'start', 'fill="#7a8f98"');
+    s += tex(742, eqY, fmt(d.h, 2), 'val', 'start', 'fill="#6d28d9" font-size="17"');
+
+    /* c bar */
+    const bx = 120, bw = 660, zero = bx + bw / 2;
+    s += rect(bx, 310, bw, 10, '#eef4f4', 'rx="5"');
+    s += line(zero, 304, zero, 326, '#b9cdd1', 1);
+    const cw = clamp(d.c / 2, -1, 1) * (bw / 2);
+    if (Math.abs(cw) > 1) s += rect(cw >= 0 ? zero : zero + cw, 310, Math.abs(cw), 10, divc(d.c, -2, 2), 'rx="5" class="fade"');
+    s += tex(bx, 340, '−2', 'faint', 'start') + tex(zero, 340, '0', 'faint') + tex(bx + bw, 340, '+2', 'faint', 'end');
+
+    /* sequence chips */
+    TOK.forEach((tok, k) => {
+      const x = 78 + k * 126, y = 366, w = 104, h = 40, cur = k === step - 1;
+      s += rect(x, y, w, h, cur ? '#0c2430' : '#fbfdfd', `rx="9" stroke="${cur ? '#0c2430' : '#dbe7e6'}"`);
+      s += tex(x + w / 2, y + 20, tok, 'val', 'middle', `font-size="14" fill="${cur ? '#fff' : '#0c2430'}"`);
+      s += tex(x + w / 2, y + 33, (XS[k] > 0 ? '+' : '') + XS[k], 'faint', 'middle', `font-size="9" fill="${cur ? '#9fd8cb' : '#93a9b1'}"`);
+    });
+    s += tex(450, 430, '点击上面的词跳到对应时间步；输入 x 只取 +1 / 0 / −1', 'faint');
+    s += tex(450, 452, step === 0 ? '初始状态：c = 0, h = 0' : 'c 走加法主干：∂c_t/∂c_{t−1} = f ≈ ' + fmt(d.f, 2) + '，而不是连乘一个小权重', 'lbl');
+    return s;
+  }
+
+  /* ---------------- frames ---------------- */
+  function frame(step) {
+    const s = sub === 0 ? drawRNN(step) : sub === 1 ? drawGrad(step) : drawLSTM(step);
+    const label = sub === 1 ? '梯度大小随反向传播步数变化' : '循环神经网络与长短期记忆网络';
+    paint((sub === 1 ? gradientControls() : '') + svgOpen(900, 462, label) + s + '</svg>');
+    if(sub === 1){
+      document.querySelectorAll('[data-gradient-mode]').forEach(button => {
+        button.onclick = () => {
+          stop();
+          gradientMode = +button.dataset.gradientMode;
+          render();
+          document.querySelector(`[data-gradient-mode="${gradientMode}"]`)?.focus();
+        };
+      });
+    }
+    canvasClick((mx, my) => {
+      if (sub === 2) {
+        for (let k = 0; k < 6; k++) {
+          const x = 78 + k * 126, y = 366;
+          if (mx > x && mx < x + 104 && my > y && my < y + 40) { stop(); L.step = k + 1; render(); return; }
+        }
+        for (let k = 0; k < 4; k++) {
+          const x = 62 + k * 196, y = 152;
+          if (mx > x && mx < x + 178 && my > y && my < y + 84) {
+            gateSel = gateSel === GATES[k].key ? null : GATES[k].key;
+            frame(step); info(step); return;
+          }
+        }
+      }
+    }, 900, 462);
+  }
+
+  /* ---------------- info ---------------- */
+  function info(step) {
+    if (sub === 0) {
+      const h = H[step + 1];
+      $('p1tag').textContent = '第 ' + (step + 1) + ' 步';
+      setInfo(`<div class="big">h<sub>${step + 1}</sub> <small>5 维</small></div>` +
+        `<p class="mono" style="font-size:11.5px;color:#40606c">[${h.map(v => fmt(v)).join(', ')}]</p>` +
+        `<p>输入“${TOK[step]}”的 4 维嵌入，与上一步的 5 维 h 拼接（实际是两次矩阵乘再相加），过 tanh。</p>` +
+        kv('z 的范数', fmt(Math.hypot(...Z[step]), 2)) +
+        kv('h 的范数', fmt(Math.hypot(...h), 2)) +
+        kv('参数量', 'W_x 5×4 + W_h 5×5 + b = 50') +
+        `<div class="callout">同一个单元在 6 个时间步复用。序列变成 100 步，参数还是这 50 个。</div>`);
+      setExtra(table(['维度', 'h₁', 'h₂', 'h₃', 'h₄', 'h₅'], [['值'].concat(h.map(v => fmt(v)))]));
+      setFormula('<span class="fx">h<sub>t</sub> <span class="op">=</span> tanh( W<sub>x</sub> x<sub>t</sub> <span class="op">+</span> W<sub>h</sub> h<sub>t−1</sub> <span class="op">+</span> b )<br><small>隐藏状态是“到目前为止读到的内容”的压缩</small></span>');
+    } else if (sub === 1) {
+      const {label, factor, explanation} = GRADIENT_MODES[gradientMode];
+      const gradients = gradientValues(factor);
+      const current = 5-step;
+      $('p1tag').textContent = label;
+      const operation = step === 0
+        ? '从最后一个时间步 h₆ 出发，把起始梯度大小设为 1。点「下一步」向左回传。'
+        : `刚才的梯度是 ${gfmt(gradients[current+1])}，乘 ${factor} 后变成 ${gfmt(gradients[current])}。`;
+      setInfo(`<div class="big">h<sub>${current+1}</sub> 的梯度大小：${gfmt(gradients[current])}</div>` +
+        `<p>${operation}</p>` + kv('每步乘数', factor) + kv('回传 5 步后', gfmt(gradients[0])) +
+        `<div class="callout ${gradientMode===2?'warn':''}">${explanation}</div>` +
+        (gradientMode===2 ? '<p class="muted">训练时可在参数更新前裁剪梯度范数，限制过大的更新。</p>' : ''));
+      const rows = Array.from({length:step+1}, (_,j) => ['h'+(6-j), gfmt(gradients[5-j])]);
+      setExtra(table(['已回传到', '梯度大小'], rows) +
+        '<p class="muted" style="margin-top:8px;font-size:11.5px">这里用固定的标量乘数示意。真实 RNN 的局部导数由权重和各步状态决定。</p>');
+      setFormula('<span class="fx">∂L/∂h<sub>1</sub> <span class="op">=</span> ∂L/∂h<sub>T</sub> · ∏<sub>t=2..T</sub> ∂h<sub>t</sub>/∂h<sub>t−1</sub><br>' +
+        `<small>本例回传 k 步：梯度大小 = 1 × ${factor}<sup>k</sup></small></span>`);
+    } else {
+      const d = step === 0 ? { x: 0, f: .69, i: .38, g: 0, o: .74, cPrev: 0, c: 0, h: 0 } : DOC[step - 1];
+      $('p1tag').textContent = step === 0 ? '初始' : '第 ' + step + ' 步';
+      const gs = GATES.find(g => g.key === gateSel);
+      setInfo(`<div class="big">c = ${fmt(d.c, 2)} <small>h = ${fmt(d.h, 2)}</small></div>` +
+        `<p>${step === 0 ? '初始细胞状态为 0。按播放，看输入 +1 如何被写进 c。' : `输入 x = ${d.x > 0 ? '+' : ''}${d.x}：遗忘门保留 ${fmt(d.f * d.cPrev, 2)}，输入门写入 ${fmt(d.i * d.g, 2)}。`}</p>` +
+        kv('遗忘门 f', fmt(d.f, 2), 'pos') + kv('输入门 i', fmt(d.i, 2), 'pos') +
+        kv('候选 g', fmt(d.g, 2)) + kv('输出门 o', fmt(d.o, 2)) +
+        (gs ? `<div class="callout"><b>${gs.name}</b>：${gs.desc}。当前值 ${fmt(d[gs.key], 2)}。</div>` : `<div class="callout">点击任意门，查看它负责什么。</div>`));
+      const cHist = [0].concat(DOC.map(x => x.c));
+      setExtra(barsHTML(cHist.slice(0, step + 1).map((v, i) => ({ l: 't' + i, v })), v => divc(v, -2, 2)) +
+        `<p class="muted" style="font-size:11.5px;margin-top:4px">细胞状态 c 的历史（点击上方序列可跳到任意步）</p>`);
+      setFormula('<span class="fx">f<sub>t</sub>, i<sub>t</sub>, o<sub>t</sub> <span class="op">=</span> σ(W·[x<sub>t</sub>, h<sub>t−1</sub>] <span class="op">+</span> b)<br>c<sub>t</sub> <span class="op">=</span> f<sub>t</sub> ⊙ c<sub>t−1</sub> <span class="op">+</span> i<sub>t</sub> ⊙ g<sub>t</sub><br>h<sub>t</sub> <span class="op">=</span> o<sub>t</sub> ⊙ tanh(c<sub>t</sub>)</span>');
+    }
+  }
+
+  TABS.push({
+    nav: 'RNN·LSTM',
+    title: '循环与记忆：时间被展开以后',
+    lead: '同一组权重沿序列复用。先看隐状态如何一步步更新，再对比梯度怎样消失或爆炸，最后看 LSTM 的门控。',
+    subs: ['RNN 展开', '梯度消失与爆炸', 'LSTM 单元'],
+    p1: '此刻在发生什么',
+    p2: '向量与历史',
+    get hint() {
+      if (sub === 1) return '<span>切换梯度乘数会保留当前步数，方便同一步对照。</span>';
+      return '<span><b>空格</b>播放</span><span><b>← →</b>单步</span><span>LSTM 页可点击门与序列</span>';
+    },
+    enter(j) { sub = j; gateSel = null; setMax(j === 2 ? 6 : 5); render(); },
+    frame, info
+  });
+})();
+
+/* =========================================================
+   TAB 4 — Transformer: self-attention, heads, positions
+   ========================================================= */
+(function () {
+  const TOK = ['小猫', '追', '老鼠', '因为', '它', '很', '饿'];
+  const SHORT = ['猫', '追', '鼠', '因', '它', '很', '饿'];
+  const HUES = ['#0f766e', '#c77d0a', '#0f766e', '#6d28d9', '#be123c', '#1d4ed8', '#c77d0a'];
+  const VEC = [[.9, .2, .1, .4], [.1, .8, .3, .2], [.8, .3, .2, .6], [-.2, .4, .7, .1], [.5, .5, .5, .5], [.2, .6, -.3, .7], [.3, .5, .6, -.2]];
+
+  const base = Array.from({ length: 7 }, () => Array(7).fill(0));
+  const put = (r, obj) => Object.entries(obj).forEach(([c, v]) => base[r][+c] = v);
+  put(0, { 1: 2.0, 2: .8, 0: 1.2, 4: .4 });
+  put(1, { 0: 2.2, 2: 1.8, 1: .8 });
+  put(2, { 1: 2.0, 2: 1.2, 0: .6 });
+  put(3, { 4: 1.5, 6: .9, 2: .4 });
+  put(4, { 0: 2.8, 2: 2.4, 3: .6, 6: .2, 4: .3 });
+  put(5, { 6: 2.2, 4: .6 });
+  put(6, { 4: 1.6, 3: .8, 5: .6 });
+
+  const head2 = Array.from({ length: 7 }, () => Array(7).fill(0));
+  const put2 = (r, obj) => Object.entries(obj).forEach(([c, v]) => head2[r][+c] = v);
+  put2(0, { 1: 2.5, 0: .8 });
+  put2(1, { 0: 2.0, 2: 1.5, 1: .7 });
+  put2(2, { 1: 2.2, 2: .8 });
+  put2(3, { 4: 1.0, 5: 1.0, 6: .6 });
+  put2(4, { 3: 1.8, 5: .8, 4: .5 });
+  put2(5, { 6: 2.4, 4: .7 });
+  put2(6, { 5: 1.8, 4: .8 });
+
+  const head3 = Array.from({ length: 7 }, (_, r) => Array.from({ length: 7 }, (_, c) => {
+    if (r === c) return .6;
+    if (Math.abs(r - c) === 1) return 2.0;
+    if (Math.abs(r - c) === 2) return .8;
+    return 0;
+  }));
+
+  const softRow = r => softmax(r);
+
+  let sub = 0, selTok = 4, pePos = 0;
+
+  function tokenCards(sel, W = 96, GAP = 112, x0 = 54, y = 54) {
+    let s = '';
+    TOK.forEach((t, i) => {
+      const x = x0 + i * GAP, on = i === sel;
+      s += rect(x, y, W, 48, on ? '#0c2430' : '#fbfdfd', `rx="10" stroke="${on ? '#0c2430' : '#dbe7e6'}"`);
+      s += rect(x, y, W, 4, on ? '#7fd3c1' : HUES[i], 'rx="2"');
+      s += tex(x + W / 2, y + 30, t, 'val', 'middle', `font-size="16" fill="${on ? '#fff' : '#0c2430'}"`);
+      s += tex(x + W / 2, y + 44, i + 1, 'faint', 'middle', `font-size="8.5" fill="${on ? '#9fd8cb' : '#93a9b1'}"`);
+    });
+    return s;
+  }
+
+  /* ---------------- self-attention ---------------- */
+  function drawAttn(step) {
+    const full = step >= 7;
+    const q = full ? 4 : step;
+    const A = base.map(softRow);
+    const alpha = A[q];
+    let s = '';
+    s += tex(44, 34, full ? '7×7 注意力：每一行都是“这个词看向全句”的分布' : '查询 = “' + TOK[q] + '”　→　它把全句的 value 加权平均', 'hd', 'start');
+    s += tokenCards(full ? -1 : q);
+    /* arcs */
+    if (!full) {
+      const xq = 102 + q * 112;
+      TOK.forEach((t, j) => {
+        const xj = 102 + j * 112, w = alpha[j];
+        if (j === q) {
+          s += `<path d="M${xq - 14},54 C${xq - 22},16 ${xq + 22},16 ${xq + 14},54" fill="none" stroke="#c77d0a" stroke-width="${0.8 + 6 * w}" opacity=".75"/>`;
+          s += tex(xq, 22, Math.round(w * 100) + '%', 'faint', 'middle', 'fill="#c77d0a" font-size="9.5"');
+        } else {
+          s += `<path d="M${xq},104 C${xq},186 ${xj},186 ${xj},104" fill="none" stroke="#0f766e" stroke-width="${0.6 + 9 * w}" opacity="${.28 + .6 * Math.min(1, w * 2.5)}" stroke-linecap="round"/>`;
+          if (w > .09) s += tex((xq + xj) / 2, 178 + (j % 3) * 11, Math.round(w * 100) + '%', 'faint', 'middle', 'fill="#0f766e" font-size="9.5"');
+        }
+      });
+      s += tex(44, 210, '线的粗细 = 注意力权重 α', 'faint', 'start');
+    }
+    /* bars */
+    s += tex(44, 286, full ? '权重分布（以“它”为例）' : '权重分布', 'faint', 'start');
+    TOK.forEach((t, j) => {
+      const x = 102 + j * 112, w = alpha[j], hh = 12 + 86 * w;
+      s += rect(x - 15, 330 - hh, 30, hh, j === q ? '#c77d0a' : '#0f766e', `rx="3" opacity="${.85}" ${full ? '' : 'class="fade"'}`);
+      s += tex(x, 330 - hh - 6, pct(w), 'faint', 'middle', 'font-size="9"');
+    });
+    s += line(54, 330, 830, 330, '#dbe7e6', 1);
+
+    /* heatmap */
+    s += tex(54, 358, '注意力矩阵 A', 'hd', 'start');
+    s += tex(236, 358, '行 = 查询 · 列 = 键', 'faint', 'end');
+    const HX = 54, HY = 394, HC = 26;
+    TOK.forEach((t, j) => s += tex(HX + j * HC + HC / 2, HY - 6, SHORT[j], 'faint', 'middle', 'font-size="8.5"'));
+    for (let i = 0; i < 7; i++) {
+      s += tex(HX - 6, HY + i * HC + HC / 2 + 3, SHORT[i], 'faint', 'end', 'font-size="8.5"');
+      for (let j = 0; j < 7; j++) {
+        const filled = full || i <= step, w = A[i][j];
+        const fill = filled ? heat(clamp(w / .5, 0, 1)) : '#f4f8f8';
+        s += rect(HX + j * HC, HY + i * HC, HC - 2, HC - 2, fill, 'rx="2"');
+        if (filled && w >= .035) s += tex(HX + j * HC + HC / 2 - 1, HY + i * HC + HC / 2 + 3, Math.round(w * 100), 'faint', 'middle', `font-size="7.5" fill="${inkOn(fill)}"`);
+      }
+      if (!full && i === step) s += rect(HX - 2, HY + i * HC - 2, 7 * HC, HC, 'none', 'stroke="#c77d0a" stroke-width="2"');
+    }
+    /* legend */
+    for (let k = 0; k < 9; k++) s += rect(HX + k * 22, HY + 190, 22, 8, PAL[k]);
+    s += tex(HX, HY + 212, '0', 'faint', 'start') + tex(HX + 198, HY + 212, '0.5', 'faint', 'end');
+
+    /* output panel */
+    const PX = 330, PW = 500;
+    s += tex(PX, 364, full ? '全矩阵：最强的几组注意力' : '“' + TOK[q] + '”的新表示  z = Σ αⱼ vⱼ', 'hd', 'start');
+    if (!full) {
+      const z = [0, 1, 2, 3].map(d => alpha.reduce((acc, w, j) => acc + w * VEC[j][d], 0));
+      let cx = PX;
+      TOK.forEach((t, j) => {
+        const w = alpha[j] * PW;
+        s += rect(cx, 378, w, 24, HUES[j], 'opacity=".9"');
+        if (alpha[j] > .08) s += tex(cx + w / 2, 394, pct(alpha[j]), 'faint', 'middle', `font-size="8.5" fill="#fff"`);
+        cx += w;
+      });
+      s += tex(PX, 420, '主要看：' + alpha.map((w, j) => [w, j]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([w, j]) => TOK[j] + ' ' + pct(w)).join('　'), 'lbl', 'start', 'font-size="11"');
+      z.forEach((v, d) => {
+        const y = 448 + d * 26;
+        s += tex(PX, y + 9, 'z' + (d + 1), 'faint', 'start');
+        s += rect(PX + 34, y + 2, 300, 9, '#eef4f4', 'rx="4.5"');
+        const w = clamp((v + 1) / 2, 0, 1) * 300;
+        s += rect(PX + 34, y + 2, w, 9, divc(v), 'rx="4.5" class="fade"');
+        s += tex(PX + 346, y + 10, fmt(v, 2), 'val', 'start', 'font-size="10"');
+      });
+      s += tex(PX, 566, '同一个“它”，在不同句子里会得到不同的 z —— 这就是上下文化', 'faint', 'start');
+    } else {
+      const pairs = [];
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if (i !== j) pairs.push([A[i][j], i, j]);
+      pairs.sort((a, b) => b[0] - a[0]);
+      s += tex(PX, 404, '最强的几组注意力', 'lbl', 'start');
+      pairs.slice(0, 6).forEach(([w, i, j], k) => {
+        const y = 430 + k * 24;
+        s += tex(PX, y, TOK[i] + ' → ' + TOK[j], 'val', 'start', 'font-size="11.5"');
+        s += rect(PX + 110, y - 9, 260, 8, '#eef4f4', 'rx="4"');
+        s += rect(PX + 110, y - 9, 260 * w, 8, '#0f766e', 'rx="4"');
+        s += tex(PX + 380, y, pct(w), 'faint', 'start', 'font-size="9.5"');
+      });
+      s += tex(PX, 588, '每行和 = 1；复杂度 O(n²d)', 'faint', 'start');
+    }
+    return s;
+  }
+
+  /* ---------------- multi head ---------------- */
+  function drawHeads(step) {
+    const heads = [{ L: base, n: '指代头', d: '“它” → 小猫 / 老鼠' }, { L: head2, n: '句法头', d: '动词 → 主语 / 宾语' }, { L: head3, n: '局部头', d: '主要看相邻词' }];
+    let s = '';
+    s += tex(44, 36, '一个头不够：不同的头学不同的关系，再拼接', 'hd', 'start');
+    s += tex(44, 58, '这里放 3 个头，同一个“它”在 3 个头里看向不同的词', 'faint', 'start');
+    heads.forEach((h, k) => {
+      const X = 58 + k * 274, Y = 156, C = 20, on = step >= k;
+      s += tex(X, 96, '头 ' + (k + 1) + ' · ' + h.n, 'hd', 'start', `fill="${on ? '#0c2430' : '#b9c9ce'}" font-size="12"`);
+      s += tex(X, 116, h.d, 'faint', 'start', 'font-size="9.5"');
+      const M = h.L.map(softRow);
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
+        const w = M[i][j];
+        const fill = on ? heat(clamp(w / .5, 0, 1)) : '#f4f8f8';
+        s += rect(X + j * C, Y + i * C, C - 1, C - 1, fill);
+      }
+      /* row selection of selTok */
+      if (on) s += rect(X - 2, Y + selTok * C - 2, 7 * C + 1, C, 'none', 'stroke="#c77d0a" stroke-width="2"');
+      s += tex(X - 4, Y + selTok * C + 14, SHORT[selTok], 'faint', 'end', 'font-size="9"');
+      /* mini bars for selected row */
+      M[selTok].forEach((w, j) => {
+        const y = 330 + j * 14;
+        s += tex(X, y + 8, SHORT[j], 'faint', 'start', 'font-size="7.5"');
+        s += rect(X + 18, y, 120 * w / .6, 7, on ? HUES[j] : '#eef4f4', 'rx="3"');
+        s += tex(X + 146, y + 7, Math.round(w * 100) + '%', 'faint', 'start', `font-size="7.5" fill="${on ? '#40606c' : '#c9d6da'}"`);
+      });
+      s += tex(X, 438, '行：' + TOK[selTok] + ' 的权重', 'faint', 'start', 'font-size="9"');
+    });
+    /* concat */
+    s += tex(58, 468, '拼接：', 'lbl', 'start');
+    let cx = 110;
+    for (let k = 0; k < 3; k++) {
+      const on = step >= k;
+      s += rect(cx, 454, 96, 26, on ? HUES[k === 0 ? 0 : k === 1 ? 3 : 5] : '#eef4f4', `rx="5" opacity="${on ? .9 : 1}"`);
+      s += tex(cx + 48, 472, '头 ' + (k + 1), 'faint', 'middle', `fill="${on ? '#fff' : '#b9c9ce'}" font-size="9.5"`);
+      cx += 104;
+    }
+    s += tex(cx + 10, 472, '→ 线性层 W_O → 输出', 'lbl', 'start', 'font-size="11"');
+    s += tex(58, 508, '同一个 token 的 3 个头输出拼成更长的向量；每个头可以关注不同的关系。', 'faint', 'start');
+    return s;
+  }
+
+  /* ---------------- positional encoding ---------------- */
+  const POSN = 16, DIM = 8;
+  const pe = (p, d) => d % 2 === 0 ? Math.sin(p / Math.pow(10, Math.floor(d / 2))) : Math.cos(p / Math.pow(10, Math.floor(d / 2)));
+  function drawPE(step) {
+    const X = 54, Y = 138, C = 30, R = 24;
+    let s = '';
+    s += tex(44, 36, '注意力本身不知道顺序，位置编码把“第几个词”写进向量', 'hd', 'start');
+    s += tex(44, 58, '偶数维用 sin，奇数维用 cos；不同维度频率不同', 'faint', 'start');
+    s += tex(X, 100, 'PE 矩阵：16 个位置 × 8 维', 'lbl', 'start');
+    for (let j = 0; j < DIM; j++) s += tex(X + j * C + C / 2, Y - 8, 'd' + j, 'faint', 'middle', 'font-size="8"');
+    for (let p = 0; p < POSN; p++) {
+      s += tex(X - 8, Y + p * R + 14, String(p), 'faint', 'end', 'font-size="8.5"');
+      for (let d = 0; d < DIM; d++) {
+        const v = pe(p, d);
+        s += rect(X + d * C, Y + p * R, C - 2, R - 2, divc(v, -1, 1));
+      }
+    }
+    /* cursor */
+    s += rect(X - 3, Y + step * R - 3, DIM * C + 1, R, 'none', 'stroke="#c77d0a" stroke-width="2.5" class="fade"');
+    s += tex(X + DIM * C + 10, Y + step * R + 14, 'p = ' + step, 'val', 'start', 'fill="#c77d0a"');
+    /* waves */
+    const WX = 400, WY = 430, WW = 440, WH = 70;
+    s += tex(WX, 330, '三个维度的波形（横轴 = 位置）', 'lbl', 'start');
+    const cols = ['#0f766e', '#6d28d9', '#c77d0a'];
+    [0, 2, 4].forEach((d, k) => {
+      let pts = [];
+      for (let p = 0; p <= 15; p += .2) pts.push([WX + p / 15 * WW, WY + (k - 1) * 58 - pe(p, d) * 24]);
+      s += `<polyline fill="none" stroke="${cols[k]}" stroke-width="1.8" opacity=".9" points="${pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/>`;
+      s += tex(WX + WW + 8, WY + (k - 1) * 58 + 4, 'd' + d, 'faint', 'start', `fill="${cols[k]}" font-size="9"`);
+    });
+    [0, 2, 4, 6, 8].forEach(p => s += line(WX + p / 15 * WW, WY - 78, WX + p / 15 * WW, WY + 72, '#e7eff0', 0.7));
+    s += line(WX + step / 15 * WW, WY - 82, WX + step / 15 * WW, WY + 76, '#c77d0a', 2);
+    s += tex(WX, 510, `PE(${step}, 0)=${fmt(pe(step, 0), 2)}　PE(${step}, 1)=${fmt(pe(step, 1), 2)}　PE(${step}, 4)=${fmt(pe(step, 4), 2)}`, 'faint', 'start', 'font-size="10"');
+    return s;
+  }
+
+  /* ============ encoder–decoder architecture views ============ */
+  const ENC_TOK = ['我', '爱', '学', '习'];
+  const DEC_IN = ['〈s〉', '我', '爱'];
+  const OUT_TOK = ['你', '爱', '学'];
+  const OUTP = [.62, .15, .12];
+  const MASKW = [[.62, .24, .14], [.30, .52, .18], [.18, .30, .52]];
+  const CROSSW = [[.10, .52, .28, .10], [.42, .30, .18, .10], [.12, .18, .35, .35]];
+  let archSel = null, selEnc = 0, selDec = 2;
+
+  const X1 = [.9, .2, .1, .4], X2 = [.1, .8, .3, .2];
+  const ATT2 = [[.69, .31], [.23, .77]];
+  const Z1 = X1.map((v, i) => ATT2[0][0] * v + ATT2[0][1] * X2[i]);
+  const Z2 = X2.map((v, i) => ATT2[1][0] * X1[i] + ATT2[1][1] * v);
+  const R1 = X1.map((v, i) => v + Z1[i]);
+  const avgOf = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const sdOf = a => { const m = avgOf(a); return Math.sqrt(avgOf(a.map(v => (v - m) ** 2))); };
+  const M1 = avgOf(R1), S1 = sdOf(R1) || 1;
+  const LN1 = R1.map(v => (v - M1) / S1);
+  const W1F = [[.5, -.3, .2, .8], [-.4, .6, .1, -.2], [.3, .3, -.5, .4], [.1, -.7, .6, .2], [.9, .2, -.1, -.3], [-.2, .4, .7, .1], [.2, -.1, .3, .5], [-.6, .5, .2, -.4]];
+  const B1F = [.1, -.1, 0, .2, -.2, .1, 0, -.1];
+  const W2F = [[.4, .2, -.1, .3, .5, -.2, .1, .2], [.1, -.3, .4, .2, -.1, .5, .2, -.2], [.2, .4, .1, -.4, .3, .1, -.2, .3], [-.1, .2, .3, .1, .2, -.3, .4, .1]];
+  const B2F = [.05, -.05, .1, 0];
+  const R2 = X2.map((v, i) => v + Z2[i]);
+  const M2 = avgOf(R2), S2 = sdOf(R2) || 1;
+  const LN2 = R2.map(v => (v - M2) / S2);
+  const HID = W1F.map((w, j) => Math.max(0, dot(w, LN1) + B1F[j]));
+  const Y1 = W2F.map((w, j) => dot(w, HID) + B2F[j]);
+  const NZ = HID.filter(v => v > 1e-6).length;
+
+  function aRow(x, y, w, h, label, fill, stroke, active, size = 9.5, txt = '#0c2430') {
+    return rect(x, y, w, h, fill, `rx="4" stroke="${active ? '#c2410c' : stroke}" stroke-width="${active ? 2.2 : 1}"`) +
+      tex(x + w / 2, y + h / 2 + size * 0.36, label, 'lbl', 'middle', `style="font-size:${size}px;fill:${txt}"`);
+  }
+  function aChip(x, y, t, active, w = 46, h = 26) {
+    return rect(x - w / 2, y - h / 2, w, h, active ? '#0c2430' : '#fff', `rx="6" stroke="${active ? '#0c2430' : '#c9dade'}"`) +
+      tex(x, y + 4, t, 'lbl', 'middle', `style="font-size:11px;fill:${active ? '#fff' : '#0c2430'}"`);
+  }
+  function aArr(x1, y1, x2, y2, col, w = 1.4, dash = false, active = false) {
+    const ang = Math.atan2(y2 - y1, x2 - x1), L = 7.5;
+    const p1 = [x2 - L * Math.cos(ang - .45), y2 - L * Math.sin(ang - .45)];
+    const p2 = [x2 - L * Math.cos(ang + .45), y2 - L * Math.sin(ang + .45)];
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" ${dash ? 'stroke-dasharray="4 4"' : ''} ${active ? 'class="flow"' : ''} stroke-linecap="round"/>` +
+      `<path d="M${x2},${y2} L${p1[0].toFixed(1)},${p1[1].toFixed(1)} L${p2[0].toFixed(1)},${p2[1].toFixed(1)} Z" fill="${col}"/>`;
+  }
+  function aBars(x, base, vec, scale = 30, w = 14, col = '#0f766e') {
+    let s = '', n = vec.length, tot = n * w + (n - 1) * 3;
+    vec.forEach((v, i) => {
+      const h = Math.max(2, Math.abs(v) * scale);
+      s += rect(x - tot / 2 + i * (w + 3), base - h, w, h, v >= 0 ? col : '#c2410c', 'rx="2" opacity=".92"');
+    });
+    return s;
+  }
+
+  /* ---------- 0. whole architecture ---------- */
+  function drawArch(step) {
+    let s = '';
+    const EX = 115, EW = 250, DX = 520, DW = 250;
+    const ecx = EX + EW / 2, dcx = DX + DW / 2;
+    const on = k => step === k;
+    const sel = k => archSel === k;
+
+    /* tokens */
+    ENC_TOK.forEach((t, i) => s += aChip(160 + i * 54, 522, t, on(0), 44));
+    DEC_IN.forEach((t, i) => s += aChip(570 + i * 55, 522, t, on(0) || on(5), 46));
+    s += tex(ecx, 562, '输入序列（源语言）', 'faint', 'middle', 'style="font-size:9px"');
+    s += tex(dcx, 562, '已生成前缀（右移一位）', 'faint', 'middle', 'style="font-size:9px"');
+
+    /* embeddings + PE */
+    s += aRow(EX, 448, EW, 30, '词嵌入', '#fde9e2', '#e4b6a6', on(1) || sel('emb'), 9.5);
+    s += aRow(DX, 448, DW, 30, '词嵌入', '#fde9e2', '#e4b6a6', on(1) || sel('emb'), 9.5);
+    [ecx, dcx].forEach(cx => {
+      s += `<circle cx="${cx}" cy="430" r="11" fill="#eef4fb" stroke="${on(1) || sel('pe') ? '#c2410c' : '#9fb6c9'}" stroke-width="1.4"/>` +
+        tex(cx, 434, '+', 'lbl', 'middle', 'style="font-size:12px;fill:#40606c"') +
+        tex(cx + 17, 434, 'PE', 'faint', 'start', 'style="font-size:8.5px"');
+      s += aArr(cx, 448, cx, 404, '#9fb6c9', 1.2, false, on(1));
+    });
+
+    /* encoder stack */
+    s += rect(EX, 150, EW, 250, '#eef7f4', `rx="9" stroke="${sel('enc') ? '#c2410c' : '#8fc9bd'}" stroke-width="${sel('enc') ? 2.4 : 1.2}"`);
+    s += tex(ecx, 170, '编码器 ×6', 'hd', 'middle', 'style="font-size:12.5px;fill:#0f5132"');
+    s += aRow(EX + 12, 182, EW - 24, 32, '多头自注意力', '#d8f0ea', '#7fc6bd', on(2), 10);
+    s += aRow(EX + 12, 220, EW - 24, 18, 'Add & Norm', '#eceaf7', '#b8aede', on(3), 8.5);
+    s += aRow(EX + 12, 244, EW - 24, 32, '前馈网络', '#d8f0ea', '#7fc6bd', on(3), 10);
+    s += aRow(EX + 12, 282, EW - 24, 18, 'Add & Norm', '#eceaf7', '#b8aede', on(3), 8.5);
+    s += tex(ecx, 322, '每层 2 个子层，各自带残差与 LN', 'faint', 'middle', 'style="font-size:8px"');
+    s += tex(ecx, 352, '⋮', 'faint', 'middle', 'style="font-size:14px"');
+    s += tex(ecx, 382, 'N = 6', 'lbl', 'middle', 'style="font-size:10px;fill:#0f5132"');
+
+    /* decoder stack */
+    s += rect(DX, 150, DW, 250, '#fdf3e7', `rx="9" stroke="${sel('dec') ? '#c2410c' : '#e2b77a'}" stroke-width="${sel('dec') ? 2.4 : 1.2}"`);
+    s += tex(dcx, 168, '解码器 ×6', 'hd', 'middle', 'style="font-size:12.5px;fill:#8a4b0f"');
+    s += aRow(DX + 12, 180, DW - 24, 30, '掩码多头自注意力', '#fbe3c6', '#d9a45b', on(5), 9.5);
+    s += aRow(DX + 12, 214, DW - 24, 16, 'Add & Norm', '#eceaf7', '#b8aede', on(5), 8);
+    s += aRow(DX + 12, 234, DW - 24, 30, '编码器-解码器注意力', '#fbe3c6', '#d9a45b', on(6) || sel('cross'), 9.5);
+    s += aRow(DX + 12, 268, DW - 24, 16, 'Add & Norm', '#eceaf7', '#b8aede', on(6), 8);
+    s += aRow(DX + 12, 288, DW - 24, 28, '前馈网络', '#fbe3c6', '#d9a45b', false, 9.5);
+    s += aRow(DX + 12, 320, DW - 24, 16, 'Add & Norm', '#eceaf7', '#b8aede', false, 8);
+    s += tex(dcx, 352, '每层 3 个子层', 'faint', 'middle', 'style="font-size:8px"');
+    s += tex(dcx, 380, 'N = 6', 'lbl', 'middle', 'style="font-size:10px;fill:#8a4b0f"');
+
+    /* output head */
+    s += aRow(585, 92, 120, 26, 'Linear', '#e8eef9', '#a9b9d8', on(7) || sel('out'), 10);
+    s += aRow(585, 50, 120, 26, 'Softmax', '#e8eef9', '#a9b9d8', on(7) || sel('out'), 10);
+    s += aArr(dcx, 150, dcx, 120, '#8fa6bd', 1.4, false, on(7));
+    s += aArr(dcx, 92, dcx, 78, '#8fa6bd', 1.2);
+    s += aArr(dcx, 50, dcx, 34, '#8fa6bd', 1.2);
+    s += tex(dcx, 24, 'p(你) 62% · p(爱) 15% · p(学) 12%', 'lbl', 'middle', 'style="font-size:10px;fill:#0c2430"');
+
+    /* cross attention path */
+    const crossOn = on(6) || sel('cross');
+    s += `<path d="M${EX + EW},196 L440,196 L440,249 L${DX},249" fill="none" stroke="${crossOn ? '#c2410c' : '#c77d0a'}" stroke-width="${crossOn ? 2.2 : 1.6}" stroke-dasharray="5 4" ${crossOn ? 'class="flow"' : ''}/>`;
+    s += `<path d="M${DX - 7},244.5 L${DX},249 L${DX - 7},253.5" fill="none" stroke="${crossOn ? '#c2410c' : '#c77d0a'}" stroke-width="1.6"/>`;
+    s += tex(444, 188, 'K, V', 'faint', 'start', 'style="font-size:9px;fill:#c77d0a"');
+
+    /* step annotations */
+    if (step === 4) {
+      s += `<rect x="${EX - 8}" y="142" width="${EW + 16}" height="266" rx="12" fill="none" stroke="#c77d0a" stroke-width="2" stroke-dasharray="6 5" class="fade"/>` +
+        `<rect x="${DX - 8}" y="142" width="${DW + 16}" height="266" rx="12" fill="none" stroke="#c77d0a" stroke-width="2" stroke-dasharray="6 5" class="fade"/>`;
+    }
+    return s;
+  }
+
+  /* ---------- 1. encoder layer ---------- */
+  function drawEnc(step) {
+    let s = '';
+    const xa = 250, xb = 560;
+    const on = k => step === k;
+
+    /* tokens and inputs */
+    s += aChip(xa, 598, 'x₁', on(0), 48);
+    s += aChip(xb, 598, 'x₂', on(0), 48);
+    s += aBars(xa, 572, X1, 26, 14);
+    s += aBars(xb, 572, X2, 26, 14);
+    [xa, xb].forEach(cx => {
+      s += `<circle cx="${cx}" cy="540" r="10" fill="#eef4fb" stroke="${on(0) ? '#c2410c' : '#9fb6c9'}" stroke-width="1.4"/>` +
+        tex(cx, 544, '+', 'lbl', 'middle', 'style="font-size:11px;fill:#40606c"');
+    });
+    s += tex(xa - 46, 540, 'PE', 'faint', 'end', 'style="font-size:8.5px"') + tex(xb - 46, 540, 'PE', 'faint', 'end', 'style="font-size:8.5px"');
+    [xa, xb].forEach(cx => {
+      s += aArr(cx, 562, cx, 552, '#9fb6c9', 1.2, false, on(0));
+      s += aArr(cx, 528, cx, 509, '#9fb6c9', 1.2, false, on(0));
+    });
+
+    /* MHSA */
+    s += aRow(140, 445, 480, 62, '多头自注意力', '#fbe3c6', '#d9a45b', on(1), 11);
+    s += tex(180, 492, 'Q', 'lbl', 'middle', 'style="font-size:9px;fill:#0f766e"') +
+      tex(202, 492, 'K', 'lbl', 'middle', 'style="font-size:9px;fill:#6d28d9"') +
+      tex(224, 492, 'V', 'lbl', 'middle', 'style="font-size:9px;fill:#c77d0a"') +
+      tex(250, 492, '= x·W 的三种投影', 'faint', 'start', 'style="font-size:8.5px"');
+
+    /* z vectors */
+    s += aBars(xa, 420, Z1, 26, 14, '#6d28d9');
+    s += aBars(xb, 420, Z2, 26, 14, '#6d28d9');
+    s += tex(xa - 40, 400, 'z₁', 'lbl', 'end', 'style="font-size:10px;fill:#6d28d9"');
+    s += tex(xb - 40, 400, 'z₂', 'lbl', 'end', 'style="font-size:10px;fill:#6d28d9"');
+
+    /* residual */
+    const resOn = on(4);
+    s += `<path d="M${xa - 44},556 L112,556 L112,356 L138,356" fill="none" stroke="${resOn ? '#c2410c' : '#b7c9c9'}" stroke-width="${resOn ? 2 : 1.3}" stroke-dasharray="4 4"/>`;
+    s += `<path d="M${xb + 44},556 L690,556 L690,356 L682,356" fill="none" stroke="${resOn ? '#c2410c' : '#b7c9c9'}" stroke-width="${resOn ? 2 : 1.3}" stroke-dasharray="4 4"/>`;
+    s += tex(104, 460, '残差 x', 'faint', 'middle', 'transform="rotate(-90 104 460)" style="font-size:8.5px"');
+
+    /* add & norm 1 */
+    s += aRow(140, 338, 540, 34, 'Add & Norm ｜ LayerNorm(x + z)', '#eceaf7', '#b8aede', on(4), 10);
+    s += aArr(xa, 420, xa, 374, '#6d28d9', 1.3);
+    s += aArr(xb, 420, xb, 374, '#6d28d9', 1.3);
+
+    /* FFN */
+    [175, 485].forEach(x => {
+      s += rect(x, 250, 150, 60, '#d8f0ea', `rx="4" stroke="${on(5) ? '#c2410c' : '#7fc6bd'}" stroke-width="${on(5) ? 2.2 : 1}"`);
+      s += tex(x + 75, 264, 'FFN 4→8→4', 'lbl', 'middle', 'style="font-size:10px;fill:#0c2430"');
+    });
+    if (on(5)) {
+      [250, 560].forEach((cx, k) => {
+        const hh = k === 0 ? HID : HID;
+        hh.forEach((v, i) => {
+          const h = Math.max(1.5, v * 8);
+          s += rect(cx - 34 + i * 9, 304 - h, 6, h, v > 1e-6 ? '#0f766e' : '#cbd9da', 'rx="1"');
+        });
+      });
+    }
+    s += aArr(xa, 338, xa, 312, '#0f766e', 1.3);
+    s += aArr(xb, 338, xb, 312, '#0f766e', 1.3);
+
+    /* add & norm 2 */
+    s += aRow(140, 194, 540, 32, 'Add & Norm', '#eceaf7', '#b8aede', on(6), 10);
+    s += aArr(xa, 250, xa, 228, '#0f766e', 1.3);
+    s += aArr(xb, 250, xb, 228, '#0f766e', 1.3);
+
+    /* outputs */
+    s += aArr(xa, 194, xa, 180, '#0f766e', 1.3);
+    s += aArr(xb, 194, xb, 180, '#0f766e', 1.3);
+    [xa, xb].forEach((cx, k) => {
+      s += `<circle cx="${cx}" cy="160" r="20" fill="#0f766e" stroke="#0b5b54" stroke-width="1.5"/>` +
+        tex(cx, 164, 'y<sub>' + (k + 1) + '</sub>', 'lbl', 'middle', 'style="font-size:11px;fill:#fff"');
+    });
+
+    /* attention matrix */
+    if (step >= 2) {
+      const MX = 660, MY = 432, C = 34;
+      s += tex(MX + 34, 420, 'α（2×2）', 'lbl', 'middle', 'style="font-size:9px;fill:#6d28d9"');
+      s += aArr(622, 476, 654, 476, '#6d28d9', 1.2);
+      s += tex(MX - 8, MY + 12, 'x₁', 'faint', 'end', 'style="font-size:8.5px"');
+      s += tex(MX - 8, MY + 46, 'x₂', 'faint', 'end', 'style="font-size:8.5px"');
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+        s += rect(MX + c * C, MY + r * C, C - 2, C - 2, heat(1 - ATT2[r][c]), `rx="3" stroke="#fff"`) +
+          tex(MX + c * C + C / 2 - 1, MY + r * C + C / 2 + 4, pct(ATT2[r][c]), 'lbl', 'middle', 'style="font-size:8.5px;fill:#0c2430"');
+      }
+      s += tex(MX + 34, MY + 82, '行 = 查询，列 = 键', 'faint', 'middle', 'style="font-size:8px"');
+    }
+
+    /* layer label */
+    s += tex(70, 300, '编码器层 #1', 'lbl', 'middle', 'transform="rotate(-90 70 300)" style="font-size:9px;fill:#0f5132"');
+    return s;
+  }
+
+  /* ---------- 2. decoder layer + mask + cross ---------- */
+  function drawDec(step) {
+    let s = '';
+    const on = k => step === k;
+    const xs = [420, 520, 620];
+
+    /* encoder outputs (K,V) */
+    s += tex(88, 300, '编码器输出', 'lbl', 'middle', 'style="font-size:9px;fill:#0f5132"');
+    s += tex(88, 314, '→ K, V', 'faint', 'middle', 'style="font-size:8.5px"');
+    ENC_TOK.forEach((t, i) => {
+      const y = 348 + i * 46;
+      s += rect(60, y - 14, 58, 28, '#eef7f4', 'rx="5" stroke="#8fc9bd"') +
+        tex(89, y + 4, t, 'lbl', 'middle', 'style="font-size:11px;fill:#0f5132"');
+    });
+
+    /* decoder tokens */
+    DEC_IN.forEach((t, i) => {
+      s += aChip(xs[i], 572, t, on(0), 52);
+      s += aArr(xs[i], 556, xs[i], 548, '#9fb6c9', 1.1);
+      if (step >= 1 && step <= 3 && i === selDec) s += rect(xs[i] - 30, 554, 60, 34, 'none', 'stroke="#c2410c" stroke-width="1.6" rx="8" class="fade"');
+    });
+    s += tex(520, 604, '输入 = 目标序列右移一位', 'faint', 'middle', 'style="font-size:8.5px"');
+
+    /* masked self-attention */
+    s += aRow(350, 505, 350, 40, '掩码多头自注意力', '#fbe3c6', '#d9a45b', on(1), 10);
+    s += aRow(350, 468, 350, 22, 'Add & Norm', '#eceaf7', '#b8aede', on(1), 8.5);
+    /* cross attention */
+    s += aRow(350, 400, 350, 40, '编码器-解码器注意力', '#fbe3c6', '#d9a45b', on(3), 10);
+    s += aRow(350, 364, 350, 22, 'Add & Norm', '#eceaf7', '#b8aede', on(3), 8.5);
+    /* FFN */
+    s += aRow(350, 300, 350, 40, '前馈网络', '#d8f0ea', '#7fc6bd', on(4), 10);
+    s += aRow(350, 264, 350, 22, 'Add & Norm', '#eceaf7', '#b8aede', on(4), 8.5);
+
+    /* vertical flow */
+    s += aArr(525, 505, 525, 490, '#c77d0a', 1.3, false, on(1));
+    s += aArr(525, 468, 525, 440, '#c77d0a', 1.3);
+    s += aArr(525, 400, 525, 386, '#c77d0a', 1.3, false, on(3));
+    s += aArr(525, 364, 525, 340, '#c77d0a', 1.3);
+    s += aArr(525, 300, 525, 286, '#0f766e', 1.3);
+    s += aArr(525, 264, 525, 240, '#0f766e', 1.3);
+
+    /* output token vector + bars */
+    s += `<circle cx="525" cy="222" r="18" fill="#0f766e" stroke="${on(5) ? '#c2410c' : '#0b5b54'}" stroke-width="${on(5) ? 2.4 : 1.4}"/>` +
+      tex(525, 226, 'h', 'lbl', 'middle', 'style="font-size:11px;fill:#fff"');
+    s += aArr(545, 222, 700, 222, on(5) ? '#c2410c' : '#a9bcc0', on(5) ? 1.8 : 1.2, false, on(5));
+    s += tex(636, 214, 'Linear → softmax', 'faint', 'middle', 'style="font-size:7.5px;fill:' + (on(5) ? '#c2410c' : '#7b9aa0') + '"');
+    s += tex(700, 164, '下一个词', 'lbl', 'start', 'style="font-size:9px;fill:#40606c"');
+    OUT_TOK.forEach((t, i) => {
+      const y = 186 + i * 30;
+      s += tex(708, y + 11, t, 'lbl', 'start', 'style="font-size:10px"');
+      s += rect(730, y + 2, Math.max(4, OUTP[i] * 100), 12, '#0f766e', 'rx="2"');
+      s += tex(836, y + 11, pct(OUTP[i]), 'faint', 'start', 'style="font-size:9px"');
+    });
+
+    /* cross arrows */
+    ENC_TOK.forEach((t, i) => {
+      const y = 348 + i * 46;
+      s += `<path d="M118,${y} C240,${y} 280,420 346,420" fill="none" stroke="${on(3) ? '#c2410c' : '#c77d0a'}" stroke-width="${on(3) ? 1.9 : 1.2}" stroke-dasharray="4 4" opacity=".85"/>`;
+    });
+    s += `<path d="M340,415 L350,420 L340,425" fill="none" stroke="${on(3) ? '#c2410c' : '#c77d0a'}" stroke-width="1.6"/>`;
+
+    /* mask matrix */
+    const MX = 742, MY = 402, C = 26;
+    s += tex(MX + 39, 392, '掩码 3×3', 'lbl', 'middle', 'style="font-size:9px;fill:#be123c"');
+    DEC_IN.forEach((t, i) => s += tex(MX - 8, MY + i * C + 17, 'y' + (i + 1), 'faint', 'end', 'style="font-size:8px"'));
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      const ok = c <= r;
+      const hi = r === selDec;
+      s += rect(MX + c * C, MY + r * C, C - 2, C - 2, ok ? '#d8f0ea' : '#f6e3e3', `rx="2" stroke="${hi ? '#c2410c' : '#fff'}" stroke-width="${hi ? 1.8 : 1}"`) +
+        tex(MX + c * C + C / 2 - 1, MY + r * C + C / 2 + 3.5, ok ? pct(MASKW[r][c]) : '−∞', 'faint', 'middle', 'style="font-size:7.5px;fill:' + (ok ? '#0f5132' : '#be123c') + '"');
+    }
+    s += tex(MX + 39, MY + 3 * C + 18, '上三角被屏蔽', 'faint', 'middle', 'style="font-size:8px;fill:#be123c"');
+    if (on(2)) s += rect(MX - 4, MY - 3, 3 * C + 6, 3 * C + 6, 'none', 'stroke="#c2410c" stroke-width="2" rx="6" class="pop"');
+
+    /* autoregressive loop */
+    s += `<path d="M836,236 L878,236 L878,572 L656,572" fill="none" stroke="#9fb6c9" stroke-width="1.1" stroke-dasharray="3 4"/>`;
+    s += `<path d="M662,568 L654,572 L662,576" fill="none" stroke="#9fb6c9" stroke-width="1.1"/>`;
+    s += tex(872, 420, '自回归', 'faint', 'middle', 'transform="rotate(-90 872 420)" style="font-size:8px"');
+
+    return s;
+  }
+
+  /* ---------------- dispatch ---------------- */
+  function frame(step) {
+    let s = sub === 0 ? drawArch(step) : sub === 1 ? drawEnc(step) : sub === 2 ? drawDec(step) : sub === 3 ? drawAttn(step) : sub === 4 ? drawHeads(step) : drawPE(step);
+    const H = sub === 4 || sub === 5 ? 540 : 620;
+    paint(svgOpen(900, H, 'Transformer 的编码器-解码器架构与注意力') + s + '</svg>');
+    canvasClick((mx, my) => {
+      if (sub === 0) {
+        let hit = null;
+        if (mx > 115 && mx < 365 && my > 150 && my < 400) hit = 'enc';
+        else if (mx > 520 && mx < 770 && my > 150 && my < 400) hit = 'dec';
+        else if (mx > 365 && mx < 520 && my > 170 && my < 280) hit = 'cross';
+        else if (mx > 585 && mx < 705 && my > 50 && my < 120) hit = 'out';
+        else if (mx > 115 && mx < 365 && my > 444 && my < 482) hit = 'emb';
+        else if (mx > 205 && mx < 275 && my > 415 && my < 447) hit = 'pe';
+        archSel = archSel === hit ? null : hit;
+        frame(step); info(step); return;
+      }
+      if (sub === 1) {
+        if (my > 530 && my < 612) {
+          if (Math.abs(mx - 250) < 52) selEnc = 0;
+          else if (Math.abs(mx - 560) < 52) selEnc = 1;
+          else return;
+          frame(step); info(step);
+        }
+        return;
+      }
+      if (sub === 2) {
+        if (my > 565 && my < 615) {
+          const i = mx < 470 ? 0 : mx < 570 ? 1 : mx < 670 ? 2 : -1;
+          if (i >= 0) { selDec = i; frame(step); info(step); }
+        }
+        return;
+      }
+      if (sub === 3) {
+        for (let i = 0; i < 7; i++) {
+          const x = 54 + i * 112;
+          if (mx > x && mx < x + 96 && my > 54 && my < 102) { stop(); L.step = i; render(); return; }
+        }
+        const HX = 54, HY = 394, HC = 26;
+        if (mx > HX && mx < HX + 7 * HC && my > HY && my < HY + 7 * HC) {
+          const i = Math.floor((my - HY) / HC);
+          stop(); L.step = i; render(); return;
+        }
+      } else if (sub === 4) {
+        for (let k = 0; k < 3; k++) {
+          const X = 58 + k * 274, Y = 156, C = 20;
+          if (mx > X && mx < X + 140 && my > Y && my < Y + 140) {
+            const i = clamp(Math.floor((my - Y) / C), 0, 6);
+            selTok = i; frame(step); info(step); return;
+          }
+        }
+      } else if (sub === 5) {
+        if (mx > 54 && mx < 54 + 8 * 30 && my > 138 && my < 138 + 16 * 24) {
+          pePos = clamp(Math.floor((my - 138) / 24), 0, 15);
+          L.step = pePos; render();
+        }
+      }
+    }, 900, H);
+  }
+
+  function info(step) {
+    if (sub === 0) {
+      const T = ['读入 token', '词嵌入 + 位置编码', '编码器自注意力', 'Add & Norm + 前馈网络', '堆 6 层', '掩码自注意力', '交叉注意力', '输出分布'];
+      const P0 = [
+        '源句 4 个 token、目标前缀 3 个 token。先把离散符号查表变成向量，后面全是向量运算。',
+        '词嵌入给出“是什么”，位置编码给出“在哪里”。两者逐元素相加，形状不变。',
+        '编码器第一子层：每个位置对全句做注意力，左右都能看，所以是双向的。',
+        '残差把输入原样加回来，LayerNorm 再把每个 token 的向量标准化；FFN 逐位置独立，先升到 4d 再降回 d。',
+        '编码器与解码器各堆 6 层，层与层不共享参数。低层偏词形，高层偏句法与语义。',
+        '解码器的自注意力必须加掩码：位置 t 只能看 1…t，不能偷看后面的答案。',
+        '交叉注意力：Q 来自解码器，K/V 来自编码器输出。源句信息在这里进入解码器。',
+        '最后一层输出过 Linear（d → 词表）与 Softmax，得到下一个词的概率分布。'
+      ];
+      if (archSel) {
+        const C = {
+          emb: ['词嵌入', '把 token id 查表变成 d 维向量；源端、目标端各一套，常共享权重。', '参数量 = 词表大小 × d'],
+          pe: ['位置编码', '正弦/余弦信号直接加到词嵌入上，不增加参数，让注意力能区分先后。', 'PE(p, 2i) = sin(p / 10000^(2i/d))'],
+          enc: ['编码器层 ×6', '两个子层：多头自注意力（双向）→ 前馈网络；每个子层后接 Add & Norm。', '每层约 4d² + 2d·d_ff 参数'],
+          dec: ['解码器层 ×6', '三个子层：掩码自注意力 → 交叉注意力 → 前馈网络；每个子层后接 Add & Norm。', '比编码器多一个交叉注意力子层'],
+          cross: ['编码器-解码器注意力', 'Q 来自解码器当前层，K/V 来自编码器最终输出；分数矩阵形状是 目标长度 × 源长度。', '源句信息在这里按需进入解码器'],
+          out: ['Linear + Softmax', 'd 维隐状态投影到词表大小，softmax 得到下一个词分布；训练用交叉熵。', '参数量 = d × 词表大小']
+        }[archSel];
+        $('p1tag').textContent = '结构说明';
+        setInfo(`<div class="big">${C[0]}</div><p>${C[1]}</p><div class="callout">${C[2]}</div>`);
+        setExtra(`<p class="muted" style="font-size:12px">点击空白处返回步骤讲解。</p>`);
+        setFormula('<span class="fx">y <span class="op">=</span> Decoder( Encoder(x), y<sub>&lt;t</sub> )</span>');
+        return;
+      }
+      $('p1tag').textContent = step <= 4 ? '编码' : '解码';
+      let h = `<div class="big">${T[step]}</div><p>${P0[step]}</p>`;
+      if (step === 2) h += kv('头数 / d_k', '8 / 64') + kv('可见范围', '全句（双向）');
+      if (step === 3) h += kv('FFN 隐层', 'd_ff = 4d = 2048') + kv('残差', 'y = LN(x + Sublayer(x))');
+      if (step === 4) h += kv('层数', '编码器 6 + 解码器 6') + kv('d_model', '512');
+      if (step === 6) h += kv('Q 形状', '3 × d') + kv('K, V 形状', '4 × d');
+      if (step === 7) h += kv('训练损失', '交叉熵（逐位置）') + kv('推理', '取 argmax 或采样');
+      setInfo(h);
+      setExtra(table(['组件', '作用', '规模（base）'], [
+        ['词嵌入', '符号 → 向量', 'V × 512'],
+        ['位置编码', '注入顺序', '无参数'],
+        ['每层注意力', '全句加权', '4d² ≈ 1.05M'],
+        ['每层 FFN', '逐位置非线性', '2d·d_ff ≈ 2.1M'],
+        ['输出层', 'd → 词表', '512 × V']
+      ]));
+      setFormula(step <= 4
+        ? '<span class="fx">x → MHSA → Add&Norm → FFN → Add&Norm</span>'
+        : '<span class="fx">y → MaskedMHSA → AN → CrossAttn → AN → FFN → AN</span>');
+      return;
+    }
+    if (sub === 1) {
+      $('p1tag').textContent = step <= 1 ? '输入' : step <= 3 ? '注意力' : step === 4 ? '残差 + LN' : step === 5 ? '前馈' : '输出';
+      const xi = selEnc ? X2 : X1, zi = selEnc ? Z2 : Z1;
+      const mS = selEnc ? M2 : M1, sS = selEnc ? S2 : S1, lnS = selEnc ? LN2 : LN1;
+      let h = '';
+      if (step === 0) {
+        h = `<div class="big">x${selEnc + 1} = [${xi.map(v => fmt(v, 2)).join(', ')}]</div><p>加上位置编码后进入第一层。位置编码与词嵌入同维，直接相加。</p>` +
+          kv('维度 d', '4（真实模型 512）') + kv('序列长度', '2（真实模型按批截断）');
+      } else if (step === 1) {
+        h = `<div class="big">Q = xW<sub>Q</sub>，K = xW<sub>K</sub>，V = xW<sub>V</sub></div><p>同一个 x 乘三组不同权重，得到查询、键、值。多头只是把 d 切成 h 份并行做。</p>` +
+          kv('d_k', 'd / h = 2') + kv('每个 token 产出', '1 个 q、1 个 k、1 个 v');
+      } else if (step === 2) {
+        h = `<div class="big">α = softmax(QK<sup>T</sup>/√d<sub>k</sub>)</div><p>x₁ 把 69% 的权重给 x₁、31% 给 x₂；x₂ 反之。加权求和得到 z。</p>` +
+          kv('z₁', '[.65, .39, .16, .34]') + kv('行和', '1.000');
+      } else if (step === 3) {
+        h = `<div class="big">z${selEnc + 1}</div><p>注意力输出仍是 d 维向量，但已经混入了另一个位置的信息。</p>` +
+          kv('z 的范数', fmt(Math.hypot(...zi), 2)) + kv('下一步', '与残差相加');
+      } else if (step === 4) {
+        h = `<div class="big">LN(x + z)</div><p>残差保留原信息，LayerNorm 对<b>每个 token 的 d 个维度</b>做标准化（不是跨 batch）。</p>` +
+          kv('均值 μ', fmt(mS, 3)) + kv('标准差 σ', fmt(sS, 3)) +
+          kv('LN 输出', '[' + lnS.map(v => fmt(v, 2)).join(', ') + ']');
+      } else if (step === 5) {
+        h = `<div class="big">FFN：4 → 8 → 4</div><p>逐位置的两层全连接：先升维，ReLU 筛掉负值，再降回 d。它是每层参数最多的部分。</p>` +
+          kv('ReLU 后非零', NZ + ' / 8') + kv('参数量', '4×8+8 + 8×4+4 = 76');
+      } else {
+        h = `<div class="big">y${selEnc + 1}</div><p>第二次 Add & Norm 后输出，形状与输入一致，可以直接喂给下一层或解码器。</p>` +
+          kv('y 的范数', fmt(Math.hypot(...Y1), 2)) + kv('残差', 'x 与 FFN 输出相加后再 LN');
+      }
+      setInfo(h);
+      setExtra(step === 4
+        ? table(['维', 'x', 'z', 'x+z', 'LN'], [0, 1, 2, 3].map(i => [i + 1, fmt(xi[i]), fmt(zi[i]), fmt(xi[i] + zi[i]), fmt(lnS[i])]))
+        : step === 2
+          ? table(['', '→ x₁', '→ x₂'], [['x₁ 查询', pct(ATT2[0][0]), pct(ATT2[0][1])], ['x₂ 查询', pct(ATT2[1][0]), pct(ATT2[1][1])]])
+          : table(['位置', '操作', '输出'], [['下', 'MHSA', 'z'], ['左', '残差 + LN', 'x+z'], ['上', 'FFN + LN', 'y']]));
+      setFormula(step === 4
+        ? '<span class="fx">LN(h) <span class="op">=</span> (h − μ) / σ · γ + β</span>'
+        : step === 5
+          ? '<span class="fx">FFN(x) <span class="op">=</span> max(0, xW<sub>1</sub>+b<sub>1</sub>)W<sub>2</sub>+b<sub>2</sub></span>'
+          : '<span class="fx">Attention(Q,K,V) <span class="op">=</span> softmax(QK<sup>T</sup>/√d<sub>k</sub>)V</span>');
+      return;
+    }
+    if (sub === 2) {
+      $('p1tag').textContent = step <= 2 ? '掩码' : step === 3 ? '交叉' : step === 4 ? '前馈' : '输出';
+      let h = '';
+      if (step === 0) {
+        h = `<div class="big">输入 = 目标右移一位</div><p>训练时喂 〈s〉 我 爱，让模型依次预测 我 爱 你；推理时把上一步的输出接回输入，这就是自回归。</p>` +
+          kv('teacher forcing', '训练并行') + kv('推理', '逐词生成');
+      } else if (step === 1) {
+        h = `<div class="big">位置 3 只能看 1–3</div><p>掩码自注意力保证每个位置只依赖已生成的前缀。选中位置 3 的权重是 18% / 30% / 52%。</p>` +
+          kv('可见位置', '≤ 当前') + kv('被屏蔽', '−∞');
+      } else if (step === 2) {
+        h = `<div class="big">3 × 3 掩码</div><p>上三角置 −∞，softmax 之后正好是 0。没有它，位置 1 就会看到“爱”，等于抄答案。</p>` +
+          kv('下三角', '保留') + kv('上三角', '0') +
+          `<div class="callout">这就是“掩码”与“双向”的唯一区别：矩阵形状一样，可见性不同。</div>`;
+      } else if (step === 3) {
+        h = `<div class="big">交叉注意力：3 × 4</div><p>Q 来自解码器（3 个位置），K/V 来自编码器（4 个源词）。每个目标位置对源句重新分配一次权重。</p>` +
+          kv('分数矩阵', '3 × 4') + kv('输出', '3 × d');
+      } else if (step === 4) {
+        h = `<div class="big">逐位置 FFN</div><p>与编码器相同：升维、ReLU、降维。三个子层之后再过一次 Add & Norm。</p>` +
+          kv('子层数', '3') + kv('残差', '每个子层各一条');
+      } else {
+        h = `<div class="big">p(你) = 62%</div><p>Linear 把 d 维投到词表，softmax 归一化。训练时对正确词算交叉熵；推理取最大或采样。</p>` +
+          kv('第二候选', '爱 ' + pct(OUTP[1])) + kv('第三候选', '学 ' + pct(OUTP[2]));
+      }
+      setInfo(h);
+      setExtra(step === 3
+        ? table(['目标位置', '最关注源词', '权重'], [['y₁', '爱', pct(Math.max(...CROSSW[0]))], ['y₂', '我', pct(Math.max(...CROSSW[1]))], ['y₃', '学', pct(Math.max(...CROSSW[2]))]])
+        : step === 2
+          ? table(['行', '可见列', '被屏蔽'], [['y₁', '1', '2, 3'], ['y₂', '1, 2', '3'], ['y₃', '1, 2, 3', '—']])
+          : table(['阶段', '输入', '输出'], [['掩码自注意力', '前缀', 'z'], ['交叉注意力', 'z + 源句', 'c'], ['FFN', 'c', 'h']]));
+      setFormula(step === 2
+        ? '<span class="fx">α<sub>ij</sub> <span class="op">=</span> 0，当 j &gt; i</span>'
+        : step === 3
+          ? '<span class="fx">Cross(Q,K,V)：Q <span class="op">←</span> 解码器，K,V <span class="op">←</span> 编码器</span>'
+          : '<span class="fx">y<sub>t</sub> <span class="op">=</span> argmax softmax(W h<sub>t</sub> + b)</span>');
+      return;
+    }
+    if (sub === 3) {
+      const full = step >= 7, q = full ? 4 : step, A = base.map(softRow), a = A[q];
+      $('p1tag').textContent = full ? '全矩阵' : '查询 token';
+      const top = a.map((w, j) => [w, j]).sort((x, y) => y[0] - x[0]).slice(0, 3);
+      let h = '';
+      if (full) {
+        h = `<div class="big">7 × 7</div><p>每一行是一个词作为查询时，对全句 7 个位置的分配。每行和为 1，所以矩阵的每行都是一条概率分布。</p>` +
+          kv('注意力分数', 'Q·Kᵀ / √d_k') +
+          kv('复杂度', 'O(n²·d)') +
+          `<div class="callout">n 翻倍，计算量变 4 倍。这是长文本昂贵的直接原因，也是各种稀疏 / 线性注意力的动机。</div>`;
+        setExtra(`<p class="muted" style="font-size:12px">点击任意一行，回到该词的单独视图。</p>`);
+      } else {
+        h = `<div class="big">“${TOK[q]}” 的注意力</div>` +
+          `<p>与其他词的匹配分数经 softmax 归一化。最看重：${top.map(([w, j]) => `<b>${TOK[j]}</b> ${pct(w)}`).join('、')}。</p>` +
+          kv('分数最高的键', TOK[top[0][1]]) +
+          kv('分布的熵', fmt(-a.reduce((s2, w) => s2 + (w > 0 ? w * Math.log(w) : 0), 0), 2)) +
+          kv('行和', fmt(sum(a), 3)) +
+          `<div class="callout">注意力输出不是“选一个词”，而是 value 的<b>加权平均</b>：所有词都进来，只是权重不同。</div>`;
+        setExtra(table(['词', 'logit', 'α'], TOK.map((t, j) => [t, fmt(base[q][j], 1), pct(a[j], 1)])));
+      }
+      setInfo(h);
+      setFormula('<span class="fx">Attention(Q,K,V) <span class="op">=</span> softmax( QK<sup>T</sup> / √d<sub>k</sub> ) V<br><small>Q、K、V 都是同一个输入的不同线性投影</small></span>');
+    } else if (sub === 4) {
+      const heads = [base, head2, head3].map(M => M.map(softRow));
+      $('p1tag').textContent = '多头';
+      const rows = heads.map((M, k) => ['头 ' + (k + 1), TOK[selTok] + ' → ' + TOK[M[selTok].indexOf(Math.max(...M[selTok]))], pct(Math.max(...M[selTok]))]);
+      setInfo(`<div class="big">3 个头</div><p>同一个“${TOK[selTok]}”，头 1 主要看指代对象，头 2 看句法角色，头 3 看邻近位置。</p>` +
+        kv('每个头的维度', 'd_k = d/3') +
+        kv('拼接后', '3 × d_k = d') +
+        `<div class="callout">多头不是把注意力做 3 遍取平均，而是让每个头在<b>不同的子空间</b>里找关系，最后拼接再由 W_O 融合。</div>`);
+      setExtra(table(['头', '最强关注', '权重'], rows));
+      setFormula('<span class="fx">head<sub>i</sub> <span class="op">=</span> Attention(QW<sub>i</sub><sup>Q</sup>, KW<sub>i</sub><sup>K</sup>, VW<sub>i</sub><sup>V</sup>)<br>MultiHead <span class="op">=</span> Concat(head<sub>1</sub>, …, head<sub>h</sub>) W<sup>O</sup></span>');
+    } else {
+      const p = step;
+      $('p1tag').textContent = '位置 ' + p;
+      setInfo(`<div class="big">p = ${p}</div><p>位置编码与词嵌入相加，注意力才能区分“猫追鼠”和“鼠追猫”。</p>` +
+        kv('PE(p, 0)', fmt(pe(p, 0), 3)) + kv('PE(p, 1)', fmt(pe(p, 1), 3)) +
+        kv('PE(p, 4)', fmt(pe(p, 4), 3)) +
+        `<div class="callout">相邻位置的编码相似，远距离的编码差异大；不同维度提供不同尺度的“时钟”。</div>`);
+      setExtra(table(['维度', '公式', '值'], [[0, 'sin(p)', fmt(pe(p, 0))], [1, 'cos(p)', fmt(pe(p, 1))], [2, 'sin(p/10)', fmt(pe(p, 2))], [3, 'cos(p/10)', fmt(pe(p, 3))], [4, 'sin(p/100)', fmt(pe(p, 4))]]));
+      setFormula('<span class="fx">PE(p, 2i) <span class="op">=</span> sin(p / 10000<sup>2i/d</sup>)<br>PE(p, 2i+1) <span class="op">=</span> cos(p / 10000<sup>2i/d</sup>)</span>');
+    }
+  }
+
+  TABS.push({
+    nav: 'Transformer',
+    title: 'Transformer：编码器、解码器与注意力',
+    lead: '先按原论文骨架走一遍：词嵌入＋位置编码、编码器/解码器堆叠、残差与 LayerNorm、掩码与交叉注意力；再钻进自注意力、多头与位置编码。',
+    subs: ['整体架构', '编码器层', '解码器层', '自注意力', '多头', '位置编码'],
+    p1: '这一格在算什么',
+    p2: '权重明细',
+    hint: '<span><b>点击</b>结构块看职责</span><span><b>点击</b>词卡 / 矩阵切换</span><span>步进看数据流</span>',
+    enter(j) {
+      sub = j; selTok = 4; pePos = 0; archSel = null;
+      setMax([7, 6, 6, 7, 3, 15][j]);
+      setExtra('');
+      render();
+    },
+    frame, info
+  });
+})();
+
+/* =========================================================
+   TAB 5 — summary, task matcher, quiz
+   ========================================================= */
+(function () {
+  const TASKS = [
+    { t: '手写数字 / 医学影像分类', a: 'CNN', why: '输入是网格，局部图案（边缘、纹理、器官轮廓）在图像各处重复出现。3×3 卷积 + 权重共享正好利用平移等变和局部性，参数量远小于全连接。', ex: 'LeNet、ResNet、U-Net' },
+    { t: '分子性质 / 社交网络节点分类', a: 'GNN', why: '数据天然是节点 + 边，没有固定顺序。消息传递按邻接关系聚合，对节点重排等变；2–3 层就能覆盖几跳邻域。', ex: 'GCN、GraphSAGE、GAT' },
+    { t: '语音识别 / 传感器时序', a: 'RNN · LSTM', why: '信号按时间到达，长度可变，当前判断依赖历史。LSTM 的门控让细胞状态跨长时间保留信息，适合流式与在线场景。', ex: 'LSTM-CTC、GRU' },
+    { t: '机器翻译 / 长文档问答', a: 'Transformer', why: '需要任意两个位置直接交互，且训练时整句并行。自注意力一步建立全局依赖；代价是 O(n²) 的序列长度开销。', ex: 'BERT、GPT、T5' },
+    { t: '短视频理解 / 图文检索', a: 'CNN + Transformer', why: '先用 CNN 抽帧级局部特征，再用注意力在时间与跨模态之间做全局对齐；单一架构通常不够。', ex: 'ViT、CLIP、VideoBERT' }
+  ];
+  let pick = 0;
+
+  const cmp = `<table class="cmp">
+    <thead><tr><th>架构</th><th>输入结构</th><th>核心操作</th><th>归纳偏置</th><th>典型任务</th></tr></thead>
+    <tbody>
+      <tr><td>CNN</td><td>网格（图像 / 频谱）</td><td>局部卷积 + 池化</td><td>局部性、平移等变、权重共享</td><td>图像分类、检测、分割</td></tr>
+      <tr><td>GNN</td><td>图（节点 + 边）</td><td>邻居聚合 / 消息传递</td><td>置换等变、邻居相似</td><td>分子、社交网络、推荐</td></tr>
+      <tr><td>RNN · LSTM</td><td>序列（有序、变长）</td><td>递归更新 + 门控</td><td>时间顺序、状态延续</td><td>语音、时序、流式预测</td></tr>
+      <tr><td>Transformer</td><td>集合 + 位置编码</td><td>编码器/解码器 ×N：自注意力 + FFN，解码器多一层交叉注意力</td><td>全局交互、内容寻址、掩码保序</td><td>翻译、长文本、多模态</td></tr>
+    </tbody>
+  </table>`;
+
+  const quiz = [
+    ['3×3 卷积、步长 1、无填充，每多一层感受野增加多少？', '每层增加 2，k 层后是 (2k+1)×(2k+1)。因为 3×3 窗口在上一层的每个方向上各多覆盖 1 个像素；若步长大于 1，还要乘累计步长。'],
+    ['GNN 堆到 10 层会发生什么？', '过平滑（over-smoothing）：每层都在做邻域平均，几层之后同一连通分量内的节点表示趋同，分类边界消失。常见对策是 2–3 层、残差 / 跳跃连接、DropEdge、采样邻居。'],
+    ['为什么乘 0.18 和乘 1.8 会有相反的结果？', '从梯度大小 1 出发，回传 5 步时，连乘 0.18 约得 0.00019，连乘 1.8 约得 18.90。前者让早期时间步的学习信号变弱，后者可能造成过大的参数更新。'],
+    ['LSTM 为什么能缓解梯度消失？', '细胞状态走加法主干：c_t = f_t ⊙ c_{t−1} + i_t ⊙ g_t，所以 ∂c_t/∂c_{t−1} = f_t。遗忘门学到接近 1 时，梯度可以沿 c 传很远；而普通 RNN 要连乘 W_h·tanh′，容易指数衰减。'],
+    ['注意力为什么除以 √d_k？', '点积的方差随维度 d_k 线性增长，数值过大会把 softmax 推到饱和区，梯度接近 0。除以 √d_k 把方差拉回 1 附近，训练更稳定。'],
+    ['Transformer 为什么需要位置编码？', '自注意力对输入排列是等变的：打乱词序，输出只是跟着重排，模型本身分不出“猫追鼠”和“鼠追猫”。位置编码把位置信息加到词向量上，打破这种对称性。'],
+    ['卷积核越大越好吗？', '不是。两个 3×3 堆叠的感受野等于一个 5×5，但参数是 18 对 25，而且多了两次非线性。大核只在需要更大范围、且不想堆深时才有优势（如现代大核卷积）。']
+  ];
+
+  function body() {
+    return `<div class="summary">
+      <div class="block">
+        <h3>一张表看完四种架构<span>它们不是四个孤立模型，而是四种“把结构假设写进网络”的方式</span></h3>
+        ${cmp}
+      </div>
+
+      <div class="block">
+        <h3>任务 → 架构<span>点击一个任务，看选择理由</span></h3>
+        <div class="taskrow" id="taskrow">${TASKS.map((t, i) => `<button data-i="${i}" class="${i === pick ? 'on' : ''}">${t.t.split(' / ')[0]}</button>`).join('')}</div>
+        <div class="taskout" id="taskout"></div>
+      </div>
+
+      <div class="block">
+        <h3>课堂自测<span>先自己答，再展开对照</span></h3>
+        ${quiz.map((q, i) => `<details class="q"><summary>${i + 1}. ${q[0]}</summary><p>${q[1]}</p></details>`).join('')}
+      </div>
+
+      <div class="block">
+        <h3>继续学习<span>以下资料需要联网</span></h3>
+        <div class="links">
+          <a href="https://cs231n.github.io/convolutional-networks/" target="_blank" rel="noopener">CS231n · 卷积网络笔记 <span>英文</span></a>
+          <a href="https://colah.github.io/posts/2015-08-Understanding-LSTMs/" target="_blank" rel="noopener">colah · 理解 LSTM <span>英文</span></a>
+          <a href="https://jalammar.github.io/illustrated-transformer/" target="_blank" rel="noopener">The Illustrated Transformer <span>英文</span></a>
+          <a href="https://pytorch-geometric.readthedocs.io/" target="_blank" rel="noopener">PyTorch Geometric 文档 <span>英文</span></a>
+          <a href="https://pytorch.org/tutorials/" target="_blank" rel="noopener">PyTorch 官方教程 <span>英文</span></a>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function paintTask() {
+    const t = TASKS[pick];
+    const out = $('taskout');
+    if (!out) return;
+    out.innerHTML = `<b>${t.a}</b>　${t.why}<br><span class="muted" style="font-size:11.5px">代表模型：${t.ex}</span>`;
+    out.classList.remove('fade');
+    void out.offsetWidth;
+    out.classList.add('fade');
+    document.querySelectorAll('#taskrow button').forEach((b, i) => b.classList.toggle('on', i === pick));
+  }
+
+  TABS.push({
+    nav: '小结·自测',
+    title: '把四种架构放回同一张地图',
+    lead: '选一个任务，想一想它的输入结构适合哪种网络，再用下面的自测题检查理解。',
+    wide: true,
+    noTransport: true,
+    enter() { setMax(0); render(); },
+    frame() {
+      paint(body());
+      const row = $('taskrow');
+      if (row) row.querySelectorAll('button').forEach(b => b.onclick = () => { pick = +b.dataset.i; paintTask(); });
+      paintTask();
+    },
+    info() { }
+  });
+})();
+
+</script>
+</body>
+</html>
