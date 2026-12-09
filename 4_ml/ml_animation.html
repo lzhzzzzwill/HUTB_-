@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>机器学习 · 交互实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f5;color:#142b37;font:15px system-ui,sans-serif}main{max-width:1240px;margin:auto;padding:32px}header{padding:24px 30px;background:#143642;color:white;border-radius:18px}h1{margin:8px 0;font-size:32px}h2{margin:0}p{line-height:1.7}small,.muted{color:#516975}header small{color:#a4e4d5;letter-spacing:2px}nav,.controls,#options{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0}button,select,input{font:inherit}button,select{padding:9px 12px;background:white;border:1px solid #c6d6db;border-radius:9px;color:#143642}button{cursor:pointer}button.active,#play{background:#08776c;color:white}button:disabled{opacity:.45}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #d49234;outline-offset:2px}section,aside{background:white;border:1px solid #d8e5e8;border-radius:16px;padding:20px;min-width:0}.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px}svg{display:block;width:100%;height:auto}svg text{font:12px system-ui;fill:#45616e}#plot{min-height:200px}.controls{border-top:1px solid #e2ebed;padding-top:14px}input[type=range]{accent-color:#08776c}#scrub{width:100%}#status{white-space:pre-line;background:#eef7f5;padding:12px;border-radius:9px;line-height:1.8;font-variant-numeric:tabular-nums}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #e2ebed;padding:7px;text-align:left}.chosen{background:#e0f4ee}a{color:#006c63}label{font-size:13px}#note{font-size:13px}.resources article{border-bottom:1px solid #e2ebed;padding:8px 0}[hidden]{display:none!important}@media(max-width:850px){main{padding:14px}.layout{grid-template-columns:1fr}header{padding:20px}}
+</style>
+<main><header><small>AI LAB / CHAPTER 04</small><h1>机器学习：从拟合到调参</h1><div>基于 4_teach_ml.ipynb · 可离线交互演示</div></header><nav id="tabs" aria-label="实验选择"></nav>
+<div class="layout"><section><h2 id="title"></h2><p id="intro" class="muted"></p><div id="options"></div><div id="plot"></div><div class="controls" id="controls"><button id="play">▶ 播放</button><button id="prev">上一步</button><button id="next">下一步</button><button id="reset">重置</button><button id="last">跳到结果</button><label>速度 <select id="speed"><option value="900">慢</option><option selected value="420">标准</option><option value="120">快</option></select></label><span id="position"></span><input id="scrub" aria-label="演示进度" type="range" min="0" value="0"></div></section><aside><h3>当前结果</h3><div id="status"></div><h3 id="extraTitle">变化趋势</h3><div id="extra"></div><p id="note" class="muted"></p></aside></div>
+<p class="muted">计算在浏览器中完成。随机数据按课件的参数生成，但 JavaScript 随机序列与 NumPy 不同。只有资料外链需要联网。</p></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), mean=a=>a.reduce((s,v)=>s+v,0)/a.length, seq=n=>Array.from({length:n},(_,i)=>i), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function rng(seed){return ()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;}
+const random=rng(42), noise=()=>Math.sqrt(-2*Math.log(1-random()))*Math.cos(2*Math.PI*random()), truth=x=>.6*x**3-1.5*x*x+2*x+5;
+function shuffled(a,r){a=a.slice();for(let i=a.length-1;i;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const data=shuffled(seq(300).map(i=>{const x=-4+8*i/299;return [x,truth(x)+4*noise()];}),rng(42)), train=data.slice(0,210),test=data.slice(210);
+const mse=(a,p)=>mean(a.map(([x,y])=>(p(x)-y)**2)), r2=(a,p)=>{const y=mean(a.map(r=>r[1]));return 1-mse(a,p)/mean(a.map(r=>(r[1]-y)**2));};
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+function model(rows,d,method='ols',alpha=0){
+ const n=rows.length,b=mean(rows.map(r=>r[1])),y=rows.map(r=>r[1]-b), powers=seq(d).map(j=>rows.map(r=>(r[0]/4)**(j+1))), avg=powers.map(mean),sd=powers.map((p,j)=>Math.sqrt(mean(p.map(v=>(v-avg[j])**2)))||1);
+ const z=powers.map((p,j)=>p.map(v=>(v-avg[j])/sd[j]));let w=Array(d).fill(0),converged=true;
+ if(method==='lasso'){
+ const residual=y.slice();converged=false;
+ for(let t=0;t<20000;t++){let change=0;for(let j=0;j<d;j++){const c=z[j],old=w[j],rho=dot(c,residual)/n+old;w[j]=Math.sign(rho)*Math.max(0,Math.abs(rho)-alpha);const delta=w[j]-old;change=Math.max(change,Math.abs(delta));for(let i=0;i<n;i++)residual[i]-=delta*c[i];}if(change<1e-5){converged=true;break;}}
+ }else{
+ const q=[],R=seq(d).map(()=>Array(d).fill(0)),target=y.concat(Array(d).fill(0));
+ for(let j=0;j<d;j++){let c=z[j].concat(seq(d).map(i=>i===j?Math.sqrt(alpha):0));for(let pass=0;pass<2;pass++)for(let i=0;i<j;i++){const v=dot(q[i],c);R[i][j]+=v;c=c.map((x,k)=>x-v*q[i][k]);}R[j][j]=Math.sqrt(dot(c,c));q.push(c.map(x=>x/R[j][j]));}
+ for(let j=d-1;j>=0;j--)w[j]=(dot(q[j],target)-dot(R[j],w))/R[j][j];
+ }
+ return {w,converged,p:x=>b+w.reduce((s,v,j)=>s+v*((x/4)**(j+1)-avg[j])/sd[j],0)};
+}
+function descent(rate){let w=0,b=0,frames=[];for(let i=0;i<=100;i++){const p=x=>w*x+b,loss=mse(train,p);if(!Number.isFinite(loss)||loss>1e10)break;const dw=2*mean(train.map(([x,y])=>(p(x)-y)*x)),db=2*mean(train.map(([x,y])=>p(x)-y));frames.push({w,b,loss,dw,db});w-=rate*dw;b-=rate*db;}return frames;}
+const moons=seq(2).map(c=>shuffled(seq(150).map(i=>{const t=Math.PI*i/149;return [c?1-Math.cos(t)+.25*noise():Math.cos(t)+.25*noise(),c?.5-Math.sin(t)+.25*noise():Math.sin(t)+.25*noise(),c];}),random));
+const mt=moons.flatMap(a=>a.slice(0,105)), mv=moons.flatMap(a=>a.slice(105));
+const mm=[0,1].map(j=>mean(mt.map(r=>r[j]))), ms=mm.map((m,j)=>Math.sqrt(mean(mt.map(r=>(r[j]-m)**2))));
+function neighbors(x,y,scale){return mt.map((r,i)=>({i,r,d:((x-r[0])/(scale?ms[0]:1))**2+((y-r[1])/(scale?ms[1]:1))**2})).sort((a,b)=>a.d-b.d||a.i-b.i);}
+function vote(a,k){return +(a.slice(0,k).reduce((s,n)=>s+n.r[2],0)>k/2);}
+const knCache=new Map();
+function knData(scale){if(knCache.has(scale))return knCache.get(scale);const grid=seq(48*30).map(i=>neighbors(-1.65+(i%48+.5)*4.3/48,1.65-(Math.floor(i/48)+.5)*3.3/30,scale).slice(0,30));const tr=mt.map(r=>neighbors(...r.slice(0,2),scale)),te=mv.map(r=>neighbors(...r.slice(0,2),scale));const out={grid,stats:seq(30).map(i=>{let k=i+1,cm=[0,0,0,0];te.forEach((a,j)=>cm[mv[j][2]*2+vote(a,k)]++);return {cm,train:mean(tr.map((a,j)=>+(vote(a,k)===mt[j][2]))),test:(cm[0]+cm[3])/90};})};knCache.set(scale,out);return out;}
+const folds=seq(5).map(f=>{const a=shuffled(train,rng(42));return [a.filter((_,i)=>i%5!==f),a.filter((_,i)=>i%5===f)];});
+function cv(d,a){return folds.map(([tr,va])=>mse(va,model(tr,d,'ridge',a).p));}
+function swarm(){const r=rng(42),ps=seq(15).map(()=>({p:[1+11*r(),.0001+9.9999*r()],v:[2*r()-1,2*r()-1],best:null,s:Infinity}));let g=null,s=Infinity,out=[];
+for(let t=0;t<=25;t++){const scores=[];for(const p of ps){if(t)for(let j=0;j<2;j++){p.v[j]=.7*p.v[j]+1.5*r()*(p.best[j]-p.p[j])+1.5*r()*(g[j]-p.p[j]);p.p[j]=clamp(p.p[j]+p.v[j],j?.0001:1,j?10:12);}
+ const value=mean(cv(Math.round(p.p[0]),p.p[1]));scores.push(value);if(value<p.s){p.s=value;p.best=p.p.slice();}if(value<s){s=value;g=p.p.slice();}}
+ out.push({p:ps.map(q=>q.p.slice()),g:g.slice(),s,scores});}return out;}
+const modes=['梯度下降','多项式拟合','Ridge / LASSO','KNN 分类','五折 CV + PSO','资料与讲解'],ds=[1,2,3,5,8,12];
+const C=['#237caa','#db8050','#08776c','#a05ca5'],fmt=x=>x.toFixed(3),pct=x=>(100*x).toFixed(1)+'%';
+let mode=0,i=0,n=0,timer=null,rate=.04,alpha=1,la=.03,k=5,scale=true,query=[.5,.3],frames=[],history=null,reg=null;
+function graph(x0,x1,y0,y1,yl,xl){const x=v=>56+(v-x0)/(x1-x0)*638,y=v=>325-(v-y0)/(y1-y0)*290;let axes='';
+for(let j=0;j<=5;j++){const a=x0+(x1-x0)*j/5,b=y0+(y1-y0)*j/5;axes+=`<path d="M56 ${y(b)}H694 M${x(a)} 35V325" stroke="#dce7eb"/><text x="50" y="${y(b)+4}" text-anchor="end">${+b.toFixed(2)}</text><text x="${x(a)}" y="345" text-anchor="middle">${+a.toFixed(2)}</text>`;}
+return {x,y,svg:s=>`<svg viewBox="0 0 720 375" aria-label="${yl} 与 ${xl} 的图形"><defs><clipPath id="bounds"><rect x="56" y="35" width="638" height="290"/></clipPath></defs><rect x="56" y="35" width="638" height="290" fill="#f5f9fa"/>${axes}<g clip-path="url(#bounds)">${s}</g><text x="56" y="23">${yl}</text><text x="375" y="367" text-anchor="middle">${xl}</text></svg>`,
+ dot:(a,b,c,r=3)=>`<circle cx="${x(a)}" cy="${y(b)}" r="${r}" fill="${c}"/>`,line:(pts,c,dash='')=>`<polyline fill="none" stroke="${c}" stroke-width="2.6" stroke-dasharray="${dash}" points="${pts.map(([a,b])=>x(a)+','+y(b)).join(' ')}"/>`};}
+function curve(series,labels){const values=series.flat(),lo=Math.min(...values),hi=Math.max(...values);$('extra').innerHTML=`<svg viewBox="0 0 270 120"><path d="M25 8V95H263" fill="none" stroke="#b8ccd3"/>${series.map((a,j)=>`<polyline fill="none" stroke="${C[j]}" stroke-width="2" points="${a.map((v,k)=>`${25+230*k/Math.max(1,a.length-1)},${90-77*(v-lo)/(hi-lo||1)}`).join(' ')}"/>`).join('')}<text x="27" y="113">${labels}</text></svg>`;}
+function regression(models){const g=graph(-4,4,-72,31,'观测 / 预测 y','输入 x'),x=seq(161).map(j=>-4+j/20);
+$('plot').innerHTML=g.svg(train.map(([x,y])=>g.dot(x,y,'#82b1c3',2.6)).join('')+test.map(([x,y])=>g.dot(x,y,'#e1a780',2.6)).join('')+g.line(x.map(a=>[a,truth(a)]),'#60757c','5 5')+models.map(([name,p,c])=>g.line(x.map(a=>[a,clamp(p(a),-500,500)]),c)).join(''))+`<p class="muted">蓝点：训练集 · 橙点：测试集 · 虚线：真实三次函数</p><p>${models.map(([name,p,c])=>`<span style="color:${c}">● ${name}</span>`).join('　')}</p>`;}
+function table(head,rows){return '<table><thead><tr>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(s=>'<td>'+s+'</td>').join('')+'</tr>').join('')+'</tbody></table>';}
+function select(id,label,items,value,fn){$('options').insertAdjacentHTML('beforeend',`<label>${label} <select id="${id}">${items.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`);$(id).value=value;$(id).onchange=e=>fn(e.target.value);}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ 播放';}
+function setup(){stop();i=0;$('options').innerHTML='';$('title').textContent=modes[mode];$('controls').hidden=mode===5;$('extraTitle').textContent='变化趋势';$('extra').innerHTML='';$('status').textContent='';$('note').textContent='';
+document.querySelectorAll('nav button').forEach((b,j)=>{b.classList.toggle('active',j===mode);b.setAttribute('aria-pressed',j===mode);});
+$('intro').textContent=['从 w=b=0 开始。观察直线、梯度和 MSE 如何随学习率改变。','逐步增加多项式度数，观察拟合曲线与训练、测试误差。','在同一批数据上比较线性回归、12 阶多项式、Ridge 与 LASSO。','点击图中任意位置，查看最近邻、投票和决策边界。','在训练集内做五折验证，用 15 个粒子搜索度数和 Ridge 强度。','课件概念索引与补充阅读'][mode];
+if(mode===0){select('rate','学习率',[.005,.04,.1,.25].map(v=>[v,v]),rate,v=>{rate=+v;setup();});frames=descent(rate);n=frames.length-1;}
+if(mode===1){frames=ds.map(d=>model(train,d));n=ds.length-1;}
+if(mode===2){select('ridge','Ridge α',[.01,.1,1,10,100].map(v=>[v,v]),alpha,v=>{alpha=+v;setup();});select('lasso','LASSO α',[.003,.03,.1,.5,2].map(v=>[v,v]),la,v=>{la=+v;setup();});reg=[model(train,1),model(train,12),model(train,12,'ridge',alpha),model(train,12,'lasso',la)];n=3;}
+if(mode===3){select('k','邻居 k',seq(30).map(j=>[j+1,j+1]),k,v=>{stop();k=+v;i=k-1;render();});select('scale','距离尺度',[[1,'训练集标准化'],[0,'原始量纲']],+scale,v=>{stop();scale=!!+v;render();});n=29;i=k-1;}
+if(mode===4){history??=swarm();n=history.length-1;}
+if(mode===5){n=0;$('plot').innerHTML=`<div class="resources"><article><h3>回归 · MSE、R² 与正则化</h3><p>先观察学习率如何改变梯度下降，再比较多项式度数。Ridge 对标准化系数施加 L2 惩罚，LASSO 施加 L1 惩罚，可产生零系数。</p><a href="https://scikit-learn.org/stable/modules/linear_model.html" target="_blank" rel="noopener">scikit-learn：线性模型（补充阅读）</a></article><article><h3>KNN · 双月数据与分类指标</h3><p>比较 k=1、5、30。标准化参数只从训练集估计；混淆矩阵的行是真实类别，列是预测类别。</p><a href="https://scikit-learn.org/stable/modules/neighbors.html" target="_blank" rel="noopener">scikit-learn：最近邻（补充阅读）</a></article><article><h3>交叉验证 · PSO 超参数搜索</h3><p>每折独立拟合标准化与 Ridge；用验证 MSE 引导粒子，再以全部训练数据重新训练。测试集不参与搜索。</p><a href="https://scikit-learn.org/stable/modules/cross_validation.html" target="_blank" rel="noopener">scikit-learn：交叉验证（补充阅读）</a></article><article><h3>运行原课件</h3><p>Notebook 使用 NumPy、pandas、Matplotlib、scikit-learn 和 IPython。HTML 无需安装。</p></article></div>`;$('status').textContent='课件原文无外链。左侧按课件主题组织，并标注了补充资料。';$('extraTitle').textContent='课堂讨论';$('note').textContent='反复查看测试成绩再选择 k 或度数，会使该集合实际承担验证集的角色。要报告最终泛化成绩，应保留一个未用于选参的测试集。';return;}
+$('scrub').max=n;render();}
+function render(){$('scrub').value=i;$('position').textContent=`${i+1} / ${n+1}`;$('prev').disabled=i===0;$('next').disabled=i===n;
+if(mode===0){const {w,b,loss,dw,db}=frames[i],p=x=>w*x+b;regression([['梯度下降直线',p,C[2]]]);$('status').textContent=`迭代 ${i}\nw = ${fmt(w)}，b = ${fmt(b)}\n∂MSE/∂w = ${fmt(dw)}\n∂MSE/∂b = ${fmt(db)}\n训练 MSE = ${fmt(loss)}\n测试 MSE = ${fmt(mse(test,p))}`;curve([frames.slice(0,i+1).map(f=>f.loss)],'训练 MSE · 迭代 →');$('note').textContent='每步沿负梯度更新 w 和 b。'+(n<100?'当前学习率使误差发散，演示在损失超出上限时停止。':'可将学习率切到 0.25，观察更新过大时会发生什么。');}
+if(mode===1){const p=frames[i].p;regression([['度数 '+ds[i],p,C[2]]]);$('status').textContent=`度数 ${ds[i]}\n训练 MSE ${fmt(mse(train,p))}\n测试 MSE ${fmt(mse(test,p))}\n测试 R² ${fmt(r2(test,p))}`;$('extra').innerHTML=table(['度数','训练 MSE','测试 MSE'],frames.slice(0,i+1).map((f,j)=>[ds[j],fmt(mse(train,f.p)),fmt(mse(test,f.p))]));$('note').textContent='更高的度数让模型能表达更多形状，但训练误差下降不代表测试误差一定下降。';}
+if(mode===2){const labels=['线性','12 阶无正则','Ridge','LASSO'];regression(reg.slice(0,i+1).map((f,j)=>[labels[j],f.p,C[j]]));const f=reg[i];$('status').textContent=`${labels[i]}\n训练 MSE ${fmt(mse(train,f.p))} · R² ${fmt(r2(train,f.p))}\n测试 MSE ${fmt(mse(test,f.p))} · R² ${fmt(r2(test,f.p))}\n零系数 ${f.w.filter(v=>v===0).length} / ${f.w.length}`;$('extraTitle').textContent='标准化多项式系数';$('extra').innerHTML=table(['幂次','系数'],f.w.map((v,j)=>[j+1,fmt(v)]));$('note').textContent='比较同尺度下的系数。Ridge α 与 sklearn 一样对应 SSE + α‖w‖²；LASSO 使用 MSE/2 + α‖w‖₁。'+(!f.converged?'当前 LASSO 达到迭代上限，系数为近似值。':'');}
+if(mode===3){k=i+1;$('k').value=k;const D=knData(scale),g=graph(-1.65,2.65,-1.65,1.65,'特征 2','特征 1'),near=neighbors(...query,scale).slice(0,k),p=vote(near,k);
+$('plot').innerHTML=g.svg(D.grid.map((a,j)=>`<rect x="${56+j%48*638/48}" y="${35+Math.floor(j/48)*290/30}" width="${638/48+.2}" height="${290/30+.2}" fill="${vote(a,k)?'#f9e3d8':'#dceef7'}"/>`).join('')+mt.map(r=>g.dot(...r.slice(0,2),C[r[2]],2.8)).join('')+mv.map(r=>`<circle cx="${g.x(r[0])}" cy="${g.y(r[1])}" r="3.2" fill="white" stroke="${C[r[2]]}"/>`).join('')+near.map(a=>g.line([query,a.r],'#526571','3 3')).join('')+g.dot(...query,'#182733',5))+'<p class="muted">蓝 / 橙：类别 0 / 1 · 实心：训练 · 空心：测试 · 黑点：查询</p>';
+$('plot').querySelector('svg').onclick=e=>{const b=e.currentTarget.getBoundingClientRect(),x=(e.clientX-b.left)*720/b.width,y=(e.clientY-b.top)*375/b.height;if(x<56||x>694||y<35||y>325)return;stop();query=[-1.65+(x-56)/638*4.3,1.65-(y-35)/290*3.3];render();};
+const s=D.stats[i],[tn,fp,fn,tp]=s.cm,P=tp/(tp+fp||1),R=tp/(tp+fn||1),ones=near.reduce((a,b)=>a+b.r[2],0);
+$('status').textContent=`k = ${k} · 查询预测类别 ${p}\n投票：0 类 ${k-ones}，1 类 ${ones}\n训练准确率 ${pct(s.train)}\n测试准确率 ${pct(s.test)}\n正类精确率 ${pct(P)} · 召回率 ${pct(R)}\nF1 ${pct(2*P*R/(P+R||1))}`;
+$('extraTitle').textContent='准确率与混淆矩阵';curve([D.stats.map(s=>s.train),D.stats.map(s=>s.test)],'蓝：训练 · 橙：测试 · k = 1–30');$('extra').innerHTML+=table(['真实 / 预测','0','1'],[[0,tn,fp],[1,fn,tp]]);$('note').textContent='等票时取类别 0。切换 k 可以比较边界和准确率；此处测试分数用于课堂观察，不据此宣称独立的最终成绩。';}
+if(mode===4){const f=history[i],d=Math.round(f.g[0]),a=f.g[1],g=graph(1,12,0,10,'Ridge α','连续度数位置（评价时四舍五入）');const prev=history[Math.max(0,i-1)];
+$('plot').innerHTML=g.svg(f.p.map((p,j)=>g.line([prev.p[j],p],'#adc8d3')+g.dot(...p,C[0],5)).join('')+g.dot(...f.g,'#dc8033',8))+'<p class="muted">蓝点：粒子 · 橙点：历史最优 · 线段：相邻迭代的位移</p>'+table(['验证折',...seq(5).map(j=>j+1)],[['MSE',...cv(d,a).map(fmt)]]);
+$('status').textContent=`迭代 ${i} / 25\n历史最佳 degree = ${d}\n历史最佳 α = ${a.toFixed(5)}\n五折平均 MSE = ${fmt(f.s)}`+(i===n?(()=>{const p=model(train,d,'ridge',a).p;return `\n全训练集重新拟合\n测试 MSE = ${fmt(mse(test,p))}\n测试 R² = ${fmt(r2(test,p))}`;})():'');
+curve([history.slice(0,i+1).map(f=>f.s)],'历史最优 CV MSE · 迭代 →');$('note').textContent='每折用 168 个样本训练、42 个样本验证。PSO 根据惯性、个体最优和群体最优更新粒子。仅在最后一帧，用保留的 90 个测试样本评估重新拟合的模型。';}
+if(i===n)stop();}
+function move(j){stop();i=clamp(j,0,n);render();}
+$('tabs').innerHTML=modes.map((s,j)=>`<button data-mode="${j}">${s}</button>`).join('');document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;setup();});
+$('play').onclick=()=>{if(timer){stop();return;}if(i===n){i=0;render();}if(n===0)return;timer=setInterval(()=>{i++;render();},+$('speed').value);$('play').textContent='Ⅱ 暂停';};
+$('prev').onclick=()=>move(i-1);$('next').onclick=()=>move(i+1);$('last').onclick=()=>move(n);$('scrub').oninput=e=>move(+e.target.value);$('reset').onclick=()=>{if(mode===3){k=5;query=[.5,.3];}setup();};$('speed').onchange=()=>{if(timer){stop();$('play').onclick();}};setup();
+</script></html>
